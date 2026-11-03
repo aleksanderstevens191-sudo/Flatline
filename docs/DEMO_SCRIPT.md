@@ -19,7 +19,7 @@ quotes the sentence each number came from. Two percent of nameplate per second. 
 burns 14 percent of all the energy the site uses, 870 thousand dollars a year. A tuned classical controller,
 best of 500 designs, needs a battery the size of a building."
 
-**1:05–2:05 — The agent (terminal replay, then report: "Design iterations")**
+**1:05–2:05 — The agent (screen-record the Replay page for the default run; press Play)**
 "Muse Wonder writes a controller from scratch, in Python, along with the storage it needs. A deterministic
 verifier simulates it on the measured trace. Then Muse Spark actually looks at the plots: here it reads the
 spectrum and says what is failing and why. Wonder rewrites." Open iteration 1 critique, then the best
@@ -32,8 +32,8 @@ magnitude. It passes every limit for 86 thousand dollars a year: three and a hal
 
 **2:35–2:55 — Why it holds up (README "What is measured and what is assumed")**
 "Only the verifier can say pass. The model never sees future demand. Every number is in the run file, and the
-whole thing cost under a dollar of API credit to run. Change the spec and it redesigns." Show the strict-spec
-run row on the index page.
+whole thing cost under a dollar of API credit to run. Change the spec and it redesigns." Show the index page: the
+strict weak-grid spec, where the power floor fails outright, passes at $178k/yr vs $301k classical.
 
 **2:55–3:00**
 "Flatline. Open source, on Meta's Muse models."

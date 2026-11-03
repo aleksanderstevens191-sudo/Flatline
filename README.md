@@ -102,6 +102,17 @@ on the `nlr+fast` scenario (synthetic sub-second swings it never saw) the same c
 produced a different design, supercapacitor only with no battery, that passes at $53k/yr against $301k/yr for the
 best classical design and $1.44M/yr for the power floor ($0.80 of API credit).
 
+Change the requirements and it redesigns. On the stricter
+[weak-grid spec](specs/illustrative_strict.md) (half the ramp limit, half the oscillation limit, an 8% swing cap
+and a 6% energy cap), the fixed power floor fails outright and only 45 of 500 classical designs pass, the best
+needing a 4,500 kWh battery at $301k/yr. The agent's eighth design passes at $178k/yr with a 700 kWh battery
+([run](https://aleksanderstevens191-sudo.github.io/Flatline/runs/20261103-201427-nlr.html), $0.92 of API credit).
+
+Every run also has an animated replay of all eight attempts (the "Replay" column on the
+[runs index](https://aleksanderstevens191-sudo.github.io/Flatline/)). The traces for these three runs were rebuilt
+after the fact by re-simulating each controller the designer wrote (`scripts/backfill_traces.py`, no model
+calls); all 24 reproduced their original pass/fail result.
+
 ## What is measured and what is assumed
 
 * **Measured:** the power trace (NREL/NLR, CC BY 4.0, see [`data/`](data/README.md)).
