@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flatline</title>
+<meta name="description" content="An agent on Meta's Muse models that writes the controller keeping an AI training cluster's power draw inside the grid's limits.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<style>
+:root{
+  --ink:#0d1a25; --panel:#132636; --rule:#22405a; --steel:#5d7d96;
+  --text:#dbe5ec; --mute:#86a0b3; --alarm:#ff6a55; --ok:#5ef0c0; --rack:#6fb7ff;
+  --cond:"Barlow Condensed",system-ui,sans-serif; --body:"Barlow",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--ink)}
+body{margin:0;background:var(--ink);color:var(--text);font:17px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--text);text-decoration-color:var(--steel);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--text)}
+:focus-visible{outline:2px solid var(--ok);outline-offset:3px;border-radius:3px}
+
+/* ---------- hero ---------- */
+.hero{position:relative;height:100svh;min-height:620px;overflow:hidden}
+#stage{position:absolute;inset:0}
+#stage canvas{display:block;width:100%;height:100%;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+.fallback{display:none;position:absolute;inset:0;background:url(problem.png) center 62%/min(1100px,94vw) no-repeat}
+.no-webgl .fallback{display:block}
+.title{position:absolute;left:clamp(16px,5vw,64px);top:clamp(20px,6vh,72px);max-width:34rem;pointer-events:none}
+.title h1{font:700 clamp(64px,11vw,148px)/.82 var(--cond);letter-spacing:-.01em;margin:0;
+  color:transparent;-webkit-text-stroke:1.5px var(--text);transition:color .6s ease}
+body[data-mode="flat"] .title h1{color:var(--text)}
+.title p{margin:18px 0 0;max-width:30rem;color:var(--text);font-size:clamp(16px,1.6vw,19px);text-shadow:0 1px 12px var(--ink)}
+
+.console{position:absolute;left:clamp(16px,5vw,64px);right:clamp(16px,5vw,64px);bottom:clamp(16px,4vh,40px);
+  display:grid;grid-template-columns:auto 1fr auto;gap:20px 36px;align-items:end;
+  padding:18px 22px;background:color-mix(in srgb,var(--panel) 86%,transparent);
+  border:1px solid var(--rule);border-radius:4px;backdrop-filter:blur(6px)}
+.switch{display:flex;flex-direction:column;gap:8px}
+.switch .lbl,.read .lbl{color:var(--mute);font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:3px;overflow:hidden}
+.seg button{font:600 17px/1 var(--cond);letter-spacing:.02em;padding:11px 16px;border:0;cursor:pointer;
+  background:transparent;color:var(--mute);min-height:44px}
+.seg button[aria-pressed="true"][data-mode="raw"]{background:var(--alarm);color:#1a0905}
+.seg button[aria-pressed="true"][data-mode="flat"]{background:var(--ok);color:#03211a}
+.reads{display:flex;gap:clamp(18px,3vw,44px);flex-wrap:wrap}
+.read .v{font:600 clamp(28px,3.2vw,40px)/1 var(--cond);font-variant-numeric:tabular-nums;margin-top:4px}
+.read .v small{font:500 16px var(--cond);color:var(--mute);margin-left:4px}
+.read.over .v{color:var(--alarm)}
+body[data-mode="flat"] .read:not(.over) .v.live{color:var(--ok)}
+.verdict{grid-column:1/-1;display:flex;gap:16px 28px;flex-wrap:wrap;align-items:baseline;
+  border-top:1px solid var(--rule);padding-top:14px;font-size:15px;color:var(--mute)}
+#verdict{color:var(--text);font-weight:600}
+body[data-mode="raw"] #verdict{color:var(--alarm)}
+body[data-mode="flat"] #verdict{color:var(--ok)}
+.time{display:flex;align-items:center;gap:12px;min-width:240px}
+.time button{font:600 15px var(--cond);background:none;border:1px solid var(--rule);color:var(--text);
+  border-radius:3px;padding:8px 14px;cursor:pointer;min-height:40px}
+.time input{flex:1;accent-color:var(--steel)}
+#clock{font:500 16px var(--cond);color:var(--mute);font-variant-numeric:tabular-nums;min-width:3.2em}
+.hint{margin-left:auto;font-size:14px}
+
+/* ---------- body ---------- */
+main{max-width:1060px;margin:0 auto;padding:96px clamp(16px,5vw,40px) 64px}
+section+section{margin-top:104px}
+h2{font:600 clamp(34px,4.4vw,52px)/1.02 var(--cond);margin:0 0 14px;letter-spacing:-.005em;max-width:20ch}
+.lede{color:var(--mute);max-width:62ch;margin:0 0 32px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:15px;padding:0 14px 10px 0;border-bottom:1px solid var(--rule)}
+td{padding:16px 14px 16px 0;border-bottom:1px solid var(--rule);vertical-align:middle}
+td.n{font:600 22px var(--cond)}
+.yes{color:var(--ok)} .no{color:var(--alarm)}
+tr.flat td{color:var(--text)} tr.flat td:first-child{font-weight:600}
+.bar{height:8px;border-radius:1px;background:var(--steel);min-width:2px}
+tr.flat .bar{background:var(--ok)}
+tr.fail .bar{background:var(--alarm);opacity:.7}
+.note{color:var(--mute);font-size:14px;margin-top:14px;max-width:72ch}
+.runs td:last-child a{margin-right:16px}
+ol.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+  border-top:1px solid var(--rule);counter-reset:s}
+ol.steps li{padding:22px 22px 0 0;counter-increment:s;position:relative}
+ol.steps li::before{content:counter(s);font:700 44px/1 var(--cond);color:var(--steel);display:block;margin-bottom:12px}
+ol.steps li b{display:block;font:600 21px/1.2 var(--cond);margin-bottom:6px}
+ol.steps li p{margin:0;color:var(--mute);font-size:16px}
+footer{max-width:1060px;margin:0 auto;padding:28px clamp(16px,5vw,40px) 56px;color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
+footer p{margin:0 0 6px;max-width:80ch}
+
+@media (max-width:860px){
+  .console{grid-template-columns:1fr;gap:16px}
+  .hint{display:none}
+  ol.steps{grid-template-columns:1fr 1fr;row-gap:28px}
+  .wide{display:none}
+}
+@media (max-width:520px){
+  .hero{min-height:700px}
+  .seg button{padding:10px 12px;font-size:16px}
+  ol.steps{grid-template-columns:1fr}
+  td{padding-right:8px} td.n{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){.title h1{transition:none}}
+</style>
+</head>
+<body data-mode="raw">
+<header class="hero">
+  <div id="stage" role="img" aria-label="3D view of an AI data hall whose server racks pulse with GPU load, connected to a transmission line that carries the site's grid power as a waveform."></div>
+  <div class="fallback" aria-hidden="true"></div>
+  <div class="title">
+    <h1>Flatline</h1>
+    <p>When thousands of GPUs train together, they surge and stall in lockstep, and the grid feels every swing. Flatline's agent, built on Meta's Muse models, writes the controller that keeps those swings off the grid.</p>
+  </div>
+  <div class="console">
+    <div class="switch">
+      <span class="lbl" id="seg-lbl">What the grid sees</span>
+      <div class="seg" role="group" aria-labelledby="seg-lbl">
+        <button type="button" data-mode="raw" aria-pressed="true">Uncontrolled</button>
+        <button type="button" data-mode="flat" aria-pressed="false">With Flatline</button>
+      </div>
+    </div>
+    <div class="reads" aria-live="off">
+      <div class="read"><div class="lbl">Grid draw</div><div class="v live"><span id="mw">–</span><small>MW</small></div></div>
+      <div class="read"><div class="lbl">Ramp this second</div><div class="v live"><span id="ramp">–</span><small>% / s</small></div></div>
+      <div class="read wide"><div class="lbl">Utility limit</div><div class="v"><span id="limit">–</span></div></div>
+    </div>
+    <div class="time">
+      <button type="button" id="play">Pause</button>
+      <input type="range" id="scrub" aria-label="Position in the training job">
+      <span id="clock">0:00</span>
+    </div>
+    <div class="verdict"><span id="verdict">–</span><span id="worst"></span><span class="hint">Drag the scene to look around. Racks glow with GPU load; the line carries what the grid sees.</span></div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>Same training job, four ways to connect it</h2>
+    <p class="lede">A measured Llama-2-70B fine-tune on 64 H100s, scaled to a {{N_GPUS}}-GPU, {{NAMEPLATE}} MW site and checked against an illustrative utility spec: ramps under 2% of capacity per second, oscillation between 0.1 and 20 Hz under 0.5%, and no more than 10% extra energy.</p>
+    <table>
+      <thead><tr><th>Approach</th><th>Meets the limits</th><th class="wide">Wasted energy</th><th class="wide">Storage</th><th>Cost per year</th><th class="wide" style="width:24%"></th></tr></thead>
+      <tbody>{{COMPARE_ROWS}}</tbody>
+    </table>
+    <p class="note">Cost is wasted energy at $60/MWh plus storage capital spread over ten years. The Flatline row is the controller Muse Wonder wrote on its {{BEST_ITER}} try; a deterministic simulator, not a model, decided that it passes.</p>
+  </section>
+
+  <section>
+    <h2>How one run works</h2>
+    <ol class="steps">
+      <li><b>Read the rules</b><p>Muse Spark turns the utility's requirements, written in plain English, into exact limits and quotes where each number came from.</p></li>
+      <li><b>Write a controller</b><p>Muse Wonder writes the control code and picks the battery and supercapacitor sizes it needs.</p></li>
+      <li><b>Test it on real data</b><p>A simulator runs the code against the measured trace. Only the verifier can say pass.</p></li>
+      <li><b>Look and revise</b><p>Muse Spark reads the resulting plots, explains what failed, and Wonder rewrites. Repeat until it passes and stops getting cheaper.</p></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Every live run</h2>
+    <p class="lede">Each run below was produced by Meta's Muse models through the Meta Model API. Change the spec or the workload and the agent designs something different.</p>
+    <table class="runs">
+      <thead><tr><th>Requirements and workload</th><th>Flatline</th><th class="wide">Best classical</th><th class="wide">API cost</th><th>Open</th></tr></thead>
+      <tbody>{{RUN_ROWS}}</tbody>
+    </table>
+  </section>
+</main>
+
+<footer>
+  <p>Power trace: Vercellino et al., Dataset of Generative AI Workload Power Profiles, National Laboratory of the Rockies (NREL), CC BY 4.0. The utility specs are illustrative, written for this project.</p>
+  <p>Built during the Meta Global AI Developer Hackathon. <a href="https://github.com/aleksanderstevens191-sudo/Flatline">Source on GitHub</a>, MIT licensed. Updated {{UPDATED}}.</p>
+</footer>
+<script type="module" src="assets/scene.js"></script>
+</body>
+</html>
