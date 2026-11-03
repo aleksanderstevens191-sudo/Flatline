@@ -28,17 +28,17 @@ def _psd_series(x: np.ndarray, fs: float) -> dict:
     return {"f": [round(float(v), 5) for v in f[idx]], "p": [float(f"{v:.4g}") for v in p[idx]]}
 
 
-def _card(title: str, rep: dict | None, note: str = "") -> str:
+def _card(title: str, rep: dict | None, note: str = "", show_cost: bool = True) -> str:
     if not rep:
         return f'<div class="card"><div class="k">{title}</div><div class="v">—</div><div class="s">{note}</div></div>'
     ok = rep.get("passed")
     cost = rep.get("cost", {}).get("total_usd_per_yr")
     ov = rep.get("metrics", {}).get("overhead_frac")
     badge = '<span class="pass">PASS</span>' if ok else '<span class="fail">FAIL</span>'
-    cost_s = f"${cost:,.0f}/yr" if cost is not None else "—"
-    ov_s = f"{ov * 100:.1f}% wasted energy" if ov is not None else ""
+    cost_s = (f"${cost:,.0f}/yr" if cost is not None else "—") if show_cost else "no mitigation"
+    ov_s = f"{ov * 100:.1f}% wasted energy" if (ov is not None and show_cost) else ""
     return (f'<div class="card"><div class="k">{title} {badge}</div><div class="v">{cost_s}</div>'
-            f'<div class="s">{ov_s}{(" · " + note) if note else ""}</div></div>')
+            f'<div class="s">{" · ".join(x for x in (ov_s, note) if x)}</div></div>')
 
 
 def write_report(run_dir: str | Path) -> Path:
@@ -72,7 +72,7 @@ def write_report(run_dir: str | Path) -> Path:
 
     floor_note = f"floor {b['fixed_floor']['floor_frac']:.2f}×TDP" if b["fixed_floor"]["floor_frac"] else ""
     cards = "".join([
-        _card("Uncontrolled", b["no_control"]),
+        _card("Uncontrolled", b["no_control"], "fails every grid check", show_cost=False),
         _card("Fixed GPU power floor", ff, floor_note),
         _card("Tuned classical (grid search)", gsb, f"{b['grid_search']['n_evaluated']} designs tried"),
         _card("Flatline agent", best_rep, f"iteration {run['best_iter']}" if run["best_iter"] else "no passing design"),

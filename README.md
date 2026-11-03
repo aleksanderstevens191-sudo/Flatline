@@ -58,9 +58,10 @@ Computed without any model on the default spec:
 | Uncontrolled | no: 58%/s ramps, 7.8% band RMS | — |
 | Fixed GPU power floor (minimum that meets the grid checks) | no: wastes 14% of all energy | $869k |
 | Tuned classical controller: low-pass + battery + supercap, 500-design grid search | yes (136 of 500 designs): best uses a 2,500 kWh battery and a 50% floor | $291k |
-| **Flatline (Muse Wonder + Muse Spark)** | see [latest live run](docs/index.html) | |
+| **Flatline (Muse Wonder + Muse Spark), [live run](https://aleksanderstevens191-sudo.github.io/Flatline/runs/20261103-194306-nlr.html)** | **yes, 0.6% wasted energy, 300 kWh battery + 40 kWh supercap** | **$86k** |
 
-Cost is wasted energy at $60/MWh plus storage capital over ten years. All assumptions are in
+The agent's design is 3.4x cheaper than the best classical design, uses a battery one-eighth the size, and
+cost $0.91 of API credit to produce (8 design iterations, 17 model calls, about 10 minutes). Cost is wasted energy at $60/MWh plus storage capital over ten years. All assumptions are in
 [`flatline/plant.py`](flatline/plant.py), in one place.
 
 ## Run it
@@ -81,6 +82,22 @@ line of code, every critique), each iteration's controller, and the best control
 **Autopilot.** Add `MODEL_API_KEY` as a repository secret and run the `autopilot` workflow. It runs the agent
 on GitHub's machines, commits the run and publishes the report to GitHub Pages. Spend is written to
 `runs/ledger.jsonl`, and no call is sent that could push the total past $140.
+
+## What the agent actually invented
+
+The winning controller (iteration 8, [code](runs/20261103-194306-nlr/best_controller.py)) was written by Muse
+Wonder. Three ideas carry it, and none is in the classical family the grid search explores:
+
+* **It reads the scheduler.** When a job start is announced, it begins raising grid draw early (burning a little
+  power on idle GPUs) so the 8 MW step reaches the grid as a slow ramp. Storage no longer has to swallow it.
+* **Anti-windup.** Iterations 3 and 4 found that storage pinned at empty or full made the grid snap; the fix was
+  to sync the battery's filter state to what it actually delivered and overflow cap to battery to burner.
+* **It sized storage from its own telemetry.** It read the state-of-charge swings in the verifier's
+  diagnostics and shrank the battery from 900 kWh to 300 kWh, failing once at 200 kWh and backing off.
+
+Limits, stated plainly: it hard-codes an 11 MW pre-ramp level taken from the workload facts it was given, and
+on the `nlr+fast` scenario (synthetic sub-second swings it never saw) the same controller misses the ramp limit
+(2.6%/s vs 2%/s). Re-running the agent on that scenario is how it is meant to be used.
 
 ## What is measured and what is assumed
 

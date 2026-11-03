@@ -23,12 +23,12 @@ best of 500 designs, needs a battery the size of a building."
 "Muse Wonder writes a controller from scratch, in Python, along with the storage it needs. A deterministic
 verifier simulates it on the measured trace. Then Muse Spark actually looks at the plots: here it reads the
 spectrum and says what is failing and why. Wonder rewrites." Open iteration 1 critique, then the best
-iteration rationale. "By iteration N it found what grid search never could: it uses the scheduler's
-announcement of the job start to ramp up early, so it barely needs storage."
+iteration rationale. "By iteration 8 it found what grid search never could: it uses the scheduler's
+announcement of the job start to ramp up early, so it needs a fraction of the storage."
 
 **2:05–2:35 — The result (report: waveform chart, zoom on a training minute; spectrum)**
 "Before, after. The square wave becomes a gentle line. In the regulated band, the power is down by orders of
-magnitude. It passes every limit for X dollars a year, a Y-times cut against the best classical design."
+magnitude. It passes every limit for 86 thousand dollars a year: three and a half times cheaper than the best classical design, with a battery an eighth of the size."
 
 **2:35–2:55 — Why it holds up (README "What is measured and what is assumed")**
 "Only the verifier can say pass. The model never sees future demand. Every number is in the run file, and the
@@ -38,7 +38,7 @@ run row on the index page.
 **2:55–3:00**
 "Flatline. Open source, on Meta's Muse models."
 
-Fill in N, X and Y from the live run before recording.
+Numbers are from the live run 20261103-194306-nlr (8 iterations, $0.91 of API credit).
 
 ## X post (for the Most Viral bonus, post Nov 4 and submit the link)
 
