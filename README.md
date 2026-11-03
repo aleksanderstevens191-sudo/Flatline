@@ -63,7 +63,8 @@ Computed without any model on the default spec:
 | **Flatline (Muse Wonder + Muse Spark), [live run](https://aleksanderstevens191-sudo.github.io/Flatline/runs/20261103-194306-nlr.html)** | **yes, 0.6% wasted energy, 300 kWh battery + 40 kWh supercap** | **$86k** |
 
 The agent's design is 3.4x cheaper than the best classical design, uses a battery one-eighth the size, and
-cost $0.91 of API credit to produce (8 design iterations, 17 model calls, about 10 minutes). Cost is wasted energy at $60/MWh plus storage capital over ten years. All assumptions are in
+cost $0.91 of API credit to produce (8 design iterations, 17 model calls, about 10 minutes). That is one run; the
+benchmark below repeats it 20 times across workloads and specs. Cost is wasted energy at $60/MWh plus storage capital over ten years. All assumptions are in
 [`flatline/plant.py`](flatline/plant.py), in one place.
 
 ## Run it
@@ -84,6 +85,30 @@ line of code, every critique), each iteration's controller, and the best control
 **Autopilot.** Add `MODEL_API_KEY` as a repository secret and run the `autopilot` workflow. It runs the agent
 on GitHub's machines, commits the run and publishes the report to GitHub Pages. Spend is written to
 `runs/ledger.jsonl`, and no call is sent that could push the total past $140.
+
+## Benchmark: 20 more live runs
+
+Run in parallel on GitHub Actions ([workflow](.github/workflows/benchmark.yml), results in
+[`runs/bench/summary.json`](runs/bench/summary.json)): two measured NREL workloads (Llama-2-70B and Stable
+Diffusion, each also with synthetic sub-second swings), two utility specs, and three agent setups. A run wins
+when its design passes every limit and costs less per year than the best of 500 tuned classical designs.
+
+| Agent setup | Passed | Beat classical | Median cost vs classical | API cost |
+|---|---|---|---|---|
+| Muse Wonder + vision critic | 9 / 12 | 8 / 12 | 75% | $13.02 |
+| Muse Wonder, no critic | 4 / 4 | 3 / 4 | 41% | $3.70 |
+| Muse Spark + vision critic | 3 / 4 | 3 / 4 | 57% | $1.63 |
+
+* **Overall:** a passing design in 16 of 20 runs, beating the best classical design in 14. Total cost $18.34.
+* **Where classical control fails outright:** on Stable Diffusion under the strict spec (with and without fast
+  swings), none of the 500 classical designs and no fixed power floor meets the limits. The agent passed in
+  5 of 5 runs, at $124k–$295k a year.
+* **The vision critic did not measurably help** in this sample. Wonder alone did as well or better. Four runs
+  per arm is too few to call it either way, so it stays on by default and is easy to switch off (`--no-critic`).
+* **Muse Spark is a usable cheap designer:** 3 of 4 passed at about $0.41 a run.
+* **Run-to-run variance is real.** Two identical Wonder runs on the Llama trace landed at 20% and 59% of the
+  classical cost, and both benchmark runs on Llama with synthetic sub-second swings failed, though an earlier
+  run on that scenario passed. Running the agent a few times and keeping the cheapest passing design is cheap.
 
 ## What the agent actually invented
 

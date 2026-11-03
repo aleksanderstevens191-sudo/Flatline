@@ -57,6 +57,12 @@ took 17 model calls, about ten minutes and $0.91 of API credit. On a harder scen
 the agent redesigned from scratch: a supercapacitor-only system at $53k per year against $301k for the best
 classical design.
 
+**Benchmark (20 more live runs, $18.34)**
+Across two measured workloads (Llama-2-70B and Stable Diffusion), two utility specs and three agent setups, the agent
+produced a passing design in 16 of 20 runs and beat the best of 500 tuned classical designs in 14. On Stable Diffusion
+under the strict spec, where no classical design and no power floor can meet the limits, it passed in 5 of 5 runs. We
+report what did not work too: the vision critic showed no measurable benefit in this sample, and repeat runs vary.
+
 **Impact**
 FERC has ordered reliability standards for large computational loads by the end of 2026, and NERC has issued
 a Level 3 alert. Every new AI campus needs a smoothing strategy its utility will accept, and the

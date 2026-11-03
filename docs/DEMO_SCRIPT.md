@@ -33,7 +33,7 @@ announcement of the job start to ramp up early, so it needs a fraction of the st
 magnitude. It passes every limit for 86 thousand dollars a year: three and a half times cheaper than the best classical design, with a battery an eighth of the size."
 
 **2:35–2:55 — Why it holds up (README "What is measured and what is assumed")**
-"Only the verifier can say pass. The model never sees future demand. Every number is in the run file, and the
+"We ran it 20 more times: it passed in 16 and beat classical in 14, and where no classical design can pass at all, it passed every time. Only the verifier can say pass. The model never sees future demand. Every number is in the run file, and the
 whole thing cost under a dollar of API credit to run. Change the spec and it redesigns." Show the index page: the
 strict weak-grid spec, where the power floor fails outright, passes at $178k/yr vs $301k classical.
 

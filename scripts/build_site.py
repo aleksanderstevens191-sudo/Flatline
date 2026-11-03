@@ -207,9 +207,32 @@ def bench_section():
             "sub-second swings, two utility specs, and three agent setups. A run wins when its design passes every limit "
             "and costs less per year than the best of 500 tuned classical designs. "
             f"Total API cost: ${b['total_api_usd']:.2f}.")
+    hard = [r for r in b["runs"] if r["classical_passing"] == 0]
+    hard_pass = sum(r["passed"] for r in hard)
+    by_arm = {a["arm"]: a for a in arms}
+    w, nc = by_arm.get(ARM_ORDER[0]), by_arm.get(ARM_ORDER[1])
+    findings = []
+    findings.append(f"The agent produced a passing design in {sum(r['passed'] for r in b['runs'])} of {len(b['runs'])} runs "
+                    f"and beat the best classical design in {sum(r['win'] for r in b['runs'])}.")
+    if hard:
+        findings.append(f"Where none of the 500 classical designs and no fixed power floor could meet the spec "
+                        f"(Stable Diffusion under the strict spec, with and without fast swings), it passed in {hard_pass} of {len(hard)} runs.")
+    if w and nc:
+        findings.append(f"The vision critic did not measurably help in this sample: Muse Wonder alone passed "
+                        f"{nc['passed']} of {nc['runs']} with a median cost of {pct(nc['median_cost_vs_classical'])} of classical, "
+                        f"against {w['passed']} of {w['runs']} and {pct(w['median_cost_vs_classical'])} with the critic. "
+                        "Four runs per arm is too few to call either way.")
+    s_arm = by_arm.get(ARM_ORDER[2])
+    if s_arm:
+        findings.append(f"Muse Spark as the designer passed {s_arm['passed']} of {s_arm['runs']} at about "
+                        f"${s_arm['api_usd'] / max(1, s_arm['runs']):.2f} a run, under half Wonder's cost.")
+    findings.append("Results vary from run to run. Two identical Muse Wonder runs on the Llama trace and standard spec landed at "
+                    "20% and 59% of the classical cost, and both benchmark runs on the Llama trace with synthetic sub-second "
+                    "swings failed, though an earlier run on that scenario passed.")
     return f"""<section>
-    <h2>Twenty live runs</h2>
+    <h2>{len(b['runs'])} more live runs</h2>
     <p class="lede">{lede}</p>
+    <p class="lede">{' '.join(html.escape(x) for x in findings)}</p>
     <table><thead><tr><th>Agent setup</th><th>Passed</th><th>Beat classical</th><th class="wide">Median cost vs classical</th><th class="wide">API cost</th></tr></thead>
     <tbody>{arm_rows}</tbody></table>
     <details class="all"><summary>Every benchmark run</summary>
