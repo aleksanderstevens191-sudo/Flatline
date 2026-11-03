@@ -38,8 +38,8 @@ Upload to YouTube as **Unlisted** so the link works for judges.
 **1:05 – 1:50 · Tab 4, the replay. Press Play.** Let it run through the eight attempts.
 > "Then Muse Wonder writes the controller itself, as Python code, and picks the battery and supercapacitor
 > sizes. A simulator runs it on the real trace, and only that simulator can say pass. Muse Spark looks at the
-> plots, the way an engineer would, and explains what failed. Here it says the grid snaps when storage runs
-> empty. Wonder rewrites. By the fourth attempt it passes, and then it keeps going to make it cheaper: it
+> plots, the way an engineer would, and explains what failed. On the third attempt it spots that the grid
+> snaps back whenever storage runs out. Wonder rewrites. By the fourth attempt it passes, and then it keeps going to make it cheaper: it
 > learned to read the job scheduler and start ramping before a job begins, and it shrank the battery from 900
 > to 300 kilowatt-hours."
 Stop on the final frame that says PASS.
