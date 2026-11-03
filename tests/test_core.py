@@ -175,6 +175,7 @@ def test_agent_loop_offline(tmp_path):
     spec_args["source_excerpt"] = "scripted"
     code = REF.replace('"cap_kwh": 8.0, "cap_kw": 8000.0', '"cap_kwh": 15.0, "cap_kw": 9000.0')
     script = [
+        SimpleNamespace(content="thinking out loud, no tool call", tool_calls=None),
         _tool_msg("set_constraints", spec_args),
         _tool_msg("propose_controller", {"rationale": "scripted no-op", "code": "class Controller:\n    def step(self, obs):\n        return {}\n"}),
         SimpleNamespace(content="scripted critique", tool_calls=None),

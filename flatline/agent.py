@@ -41,7 +41,7 @@ class AgentConfig:
     max_iters: int = 8
     patience: int = 2               # stop after this many passing iterations without >2% gain
     use_critic: bool = True
-    reasoning_effort: str | None = "high"
+    reasoning_effort: str | None = "medium"
     quick_baselines: bool = False
     out_dir: str = "runs"
     extra: dict = field(default_factory=dict)
@@ -255,6 +255,30 @@ class Agent:
         self.cfg = cfg
         self.log = log
 
+    # ---- plumbing ----------------------------------------------------------------------
+    def _call_for_tool(self, *, model: str, messages: list, tool: dict, max_tokens: int,
+                       effort: str | None, tag: str, tries: int = 3):
+        """Call until the model returns the tool call. Reasoning models can spend their whole
+        output budget thinking, so each retry nudges and doubles the budget. Nudges stay out
+        of the caller's conversation."""
+        name = tool["function"]["name"]
+        msgs = list(messages)
+        last = None
+        for attempt in range(tries):
+            msg = self.llm.chat(model=model, messages=msgs, tools=[tool],
+                                tool_choice={"type": "function", "function": {"name": name}},
+                                max_tokens=max_tokens, reasoning_effort=effort,
+                                tag=tag if attempt == 0 else f"{tag}-retry{attempt}")
+            try:
+                return msg, _tool_args(msg)
+            except (ValueError, json.JSONDecodeError) as exc:
+                last = exc
+                self.log(f"      {tag}: no usable `{name}` call (attempt {attempt + 1}); retrying")
+                msgs = list(messages) + [{"role": "user", "content":
+                        f"Respond now by calling `{name}`. Keep reasoning brief; put the substance in the arguments."}]
+                max_tokens *= 2
+        raise ValueError(f"{model} did not return a `{name}` call after {tries} attempts: {last}")
+
     # ---- roles -------------------------------------------------------------------------
     def read_spec(self, text: str, scn: Scenario) -> tuple[Spec, dict]:
         msgs = [
@@ -263,10 +287,8 @@ class Agent:
                                           "if a value is missing, use the convention stated in the text, and explain in `ambiguities`."},
             {"role": "user", "content": f"Facility nameplate is {scn.nameplate_w / 1e6:.3f} MW. Extract the limits:\n\n{text}"},
         ]
-        msg = self.llm.chat(model=self.cfg.fast_model, messages=msgs, tools=[SPEC_TOOL],
-                            tool_choice={"type": "function", "function": {"name": "set_constraints"}},
-                            max_tokens=2000, tag="spec")
-        raw = _tool_args(msg)
+        _, raw = self._call_for_tool(model=self.cfg.fast_model, messages=msgs, tool=SPEC_TOOL,
+                                     max_tokens=8000, effort="low", tag="spec")
         spec = Spec.from_dict(raw)
         problems = spec.validate(scn.fs)
         return spec, {"raw": raw, "problems": problems}
@@ -283,7 +305,8 @@ class Agent:
                 {"type": "image_url", "image_url": {"url": _png_data_url(png)}},
             ]},
         ]
-        msg = self.llm.chat(model=self.cfg.fast_model, messages=msgs, max_tokens=1500, tag="critic")
+        msg = self.llm.chat(model=self.cfg.fast_model, messages=msgs, max_tokens=6000,
+                            reasoning_effort="low", tag="critic")
         return (getattr(msg, "content", "") or "").strip()
 
     # ---- main loop ---------------------------------------------------------------------
@@ -316,18 +339,12 @@ class Agent:
         stop_reason = "max_iters"
         for k in range(1, cfg.max_iters + 1):
             try:
-                msg = self.llm.chat(model=cfg.designer_model, messages=messages, tools=[PROPOSE_TOOL],
-                                    tool_choice={"type": "function", "function": {"name": "propose_controller"}},
-                                    max_tokens=16000, reasoning_effort=cfg.reasoning_effort, tag=f"design{k}")
-            except Exception as exc:  # budget, API, etc.
+                msg, args = self._call_for_tool(model=cfg.designer_model, messages=messages, tool=PROPOSE_TOOL,
+                                                max_tokens=24000, effort=cfg.reasoning_effort, tag=f"design{k}")
+            except Exception as exc:  # budget, API, no tool call, etc.
                 stop_reason = f"designer call failed: {type(exc).__name__}: {exc}"
                 self.log("      " + stop_reason)
                 break
-            try:
-                args = _tool_args(msg)
-            except ValueError as exc:
-                messages.append({"role": "user", "content": f"{exc}. Call propose_controller."})
-                continue
             code, why = args.get("code", ""), args.get("rationale", "")
             rep = run_controller(code, cfg.scenario, spec.to_dict())
             diag = diagnostics(scn, rep)

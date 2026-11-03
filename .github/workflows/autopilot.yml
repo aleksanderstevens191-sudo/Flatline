@@ -41,6 +41,7 @@ jobs:
       - run: pip install -e .
       - name: Run agent
         run: |
+          set -o pipefail
           flatline run --spec "${{ inputs.spec }}" --scenario "${{ inputs.scenario }}" \
             --iters "${{ inputs.iters }}" --designer "${{ inputs.designer }}" | tee runs/last_result.json
       - name: Build site
