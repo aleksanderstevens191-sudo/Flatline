@@ -28,7 +28,12 @@ import numpy as np
 
 ALLOWED_IMPORTS = {"math", "numpy", "collections", "statistics", "dataclasses", "itertools", "bisect", "heapq"}
 BANNED_NAMES = {"open", "exec", "eval", "compile", "__import__", "globals", "locals", "vars",
-                "input", "breakpoint", "help", "exit", "quit", "memoryview", "setattr", "delattr"}
+                "input", "breakpoint", "help", "exit", "quit", "memoryview", "setattr", "delattr",
+                "__builtins__"}
+# Attribute/import names that turn an allowed module into file or native-code
+# access (numpy is allowed for maths, not for disk I/O or ctypes).
+BANNED_ATTRS = {"load", "loadtxt", "genfromtxt", "savetxt", "save", "savez", "savez_compressed",
+                "fromfile", "memmap", "ctypeslib", "load_library", "DataSource"}
 ALLOWED_DUNDERS = {"__init__", "__name__", "__slots__", "__repr__", "__post_init__"}
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RUNNER = Path(__file__).resolve().parent / "sandbox_runner.py"
@@ -36,6 +41,21 @@ RUNNER = Path(__file__).resolve().parent / "sandbox_runner.py"
 
 class CodeRejected(Exception):
     pass
+
+
+def _const_str(node) -> str | None:
+    """Statically evaluate a string made only of literals and '+' joins, else None."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left, right = _const_str(node.left), _const_str(node.right)
+        if left is not None and right is not None:
+            return left + right
+    if isinstance(node, ast.JoinedStr):
+        parts = [_const_str(v) for v in node.values]
+        if all(p is not None for p in parts):
+            return "".join(parts)
+    return None
 
 
 def check_code(code: str) -> None:
@@ -49,13 +69,27 @@ def check_code(code: str) -> None:
             for a in node.names:
                 if a.name.split(".")[0] not in ALLOWED_IMPORTS:
                     raise CodeRejected(f"import of {a.name!r} not allowed; allowed: {sorted(ALLOWED_IMPORTS)}")
+                if a.name.split(".")[-1] in BANNED_ATTRS:
+                    raise CodeRejected(f"import of {a.name!r} is not allowed (file/native access)")
         elif isinstance(node, ast.ImportFrom):
             if (node.module or "").split(".")[0] not in ALLOWED_IMPORTS:
                 raise CodeRejected(f"import from {node.module!r} not allowed; allowed: {sorted(ALLOWED_IMPORTS)}")
+            if (node.module or "").split(".")[-1] in BANNED_ATTRS:
+                raise CodeRejected(f"import from {node.module!r} is not allowed (file/native access)")
+            for a in node.names:
+                if a.name == "*" or a.name in BANNED_ATTRS:
+                    raise CodeRejected(f"import of {a.name!r} from {node.module!r} is not allowed")
         elif isinstance(node, ast.Name) and node.id in BANNED_NAMES:
             raise CodeRejected(f"use of {node.id!r} is not allowed")
         elif isinstance(node, ast.Attribute) and node.attr.startswith("__") and node.attr not in ALLOWED_DUNDERS:
             raise CodeRejected(f"attribute {node.attr!r} is not allowed")
+        elif isinstance(node, ast.Attribute) and node.attr in BANNED_ATTRS:
+            raise CodeRejected(f"attribute {node.attr!r} is not allowed (file/native access)")
+        elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+              and node.func.id in ("getattr", "hasattr") and len(node.args) >= 2):
+            attr = _const_str(node.args[1])
+            if attr is not None and attr.startswith("__") and attr not in ALLOWED_DUNDERS:
+                raise CodeRejected(f"{node.func.id} with attribute {attr!r} is not allowed")
         elif isinstance(node, ast.ClassDef) and node.name == "Controller":
             has_ctrl = True
     if not has_ctrl:

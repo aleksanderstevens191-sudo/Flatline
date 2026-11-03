@@ -144,7 +144,7 @@ def run_baselines(scn: Scenario, spec: Spec, *, quick: bool = False, progress=No
     return out
 
 
-_VERSION = 2  # bump when baseline logic changes, to invalidate caches
+_VERSION = 3  # bump when baseline logic changes, to invalidate caches (v3: verifier metrics/evaluate fixes)
 
 
 def _run_baselines(scn: Scenario, spec: Spec, *, quick: bool = False, progress=None) -> dict:
