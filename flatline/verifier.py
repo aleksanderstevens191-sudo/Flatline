@@ -74,23 +74,23 @@ def metrics(grid_w: np.ndarray, scn: Scenario, spec: Spec) -> dict:
     fs, pn = scn.fs, scn.nameplate_w
     out = {}
     w = max(1, int(round(spec.ramp_window_s * fs)))
-    d = np.abs(grid_w[w:] - grid_w[:-w]) / spec.ramp_window_s
+    d = np.abs(grid_w[w:] - grid_w[:-w]) / (w / fs)   # actual sampled window, not the requested one
     i = int(np.argmax(d))
     out["ramp_max_frac_per_s"] = float(d[i] / pn)
     out["ramp_worst_t"] = round(i / fs, 2)
 
     bp = band_filter(grid_w, fs, spec.band_lo_hz, spec.band_hi_hz)
-    trim = int(5 * fs)  # filter edge effects
-    bp_core = bp[trim:-trim] if len(bp) > 3 * trim else bp
+    # No edge trim: sosfiltfilt pads the signal, and trimming would exempt the
+    # first/last seconds of the trace from a spec that allows no such exemption.
     bw = max(2, int(round(spec.band_window_s * fs)))
-    if len(bp_core) > bw:
+    if len(bp) > bw:
         step = max(1, int(fs))  # 1 s stride
-        rms_w = np.sqrt((_windows(bp_core ** 2, bw)[::step]).mean(axis=1))
+        rms_w = np.sqrt((_windows(bp ** 2, bw)[::step]).mean(axis=1))
         j = int(np.argmax(rms_w))
         out["band_rms_max_frac"] = float(rms_w[j] / pn)
-        out["band_rms_worst_t"] = round((j * step + trim) / fs, 1)
+        out["band_rms_worst_t"] = round(j * step / fs, 1)
     else:
-        out["band_rms_max_frac"] = float(np.sqrt((bp_core ** 2).mean()) / pn)
+        out["band_rms_max_frac"] = float(np.sqrt((bp ** 2).mean()) / pn)
         out["band_rms_worst_t"] = 0.0
 
     sw = max(2, int(round(spec.swing_window_s * fs)))
@@ -123,10 +123,12 @@ def evaluate(sim: SimResult, scn: Scenario, spec: Spec) -> dict:
     e_fac = float(scn.facility_w.sum() * h / 1000.0)           # kWh
     e_grid = float(sim.grid_w.sum() * h / 1000.0)
     d_soc = 0.0
+    # SoC arrays are recorded after each step, so index 0 is not the starting
+    # inventory: the plant starts every store at initial_soc_frac (plant._Store).
     if design.battery_kwh > 0:
-        d_soc += (sim.battery_soc_kwh[0] - sim.battery_soc_kwh[-1])
+        d_soc += ASSUMPTIONS["initial_soc_frac"] * design.battery_kwh - float(sim.battery_soc_kwh[-1])
     if design.cap_kwh > 0:
-        d_soc += (sim.cap_soc_kwh[0] - sim.cap_soc_kwh[-1])
+        d_soc += ASSUMPTIONS["initial_soc_frac"] * design.cap_kwh - float(sim.cap_soc_kwh[-1])
     overhead = (e_grid + d_soc - e_fac) / e_fac
     m["overhead_frac"] = float(overhead)
     m["burner_energy_frac"] = float(sim.burner_w.sum() * h / 1000.0 / e_fac)
