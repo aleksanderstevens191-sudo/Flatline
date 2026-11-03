@@ -190,3 +190,37 @@ def test_agent_loop_offline(tmp_path):
     assert not run["iterations"][0]["report"]["passed"]
     assert (Path(res["out"]) / "report.html").exists()
     assert "Offline test run" in (Path(res["out"]) / "report.html").read_text()
+
+
+def test_memo_offline(tmp_path):
+    from flatline.agent import Agent, AgentConfig
+    from flatline.llm import ScriptedLLM
+    from flatline.memo import write_memo
+    spec_args = {k: v for k, v in Spec().to_dict().items()}
+    spec_args["source_excerpt"] = "scripted"
+    code = REF.replace('"cap_kwh": 8.0, "cap_kw": 8000.0', '"cap_kwh": 15.0, "cap_kw": 9000.0')
+    script = [
+        SimpleNamespace(content="thinking out loud, no tool call", tool_calls=None),
+        _tool_msg("set_constraints", spec_args),
+        _tool_msg("propose_controller", {"rationale": "scripted no-op", "code": "class Controller:\n    def step(self, obs):\n        return {}\n"}),
+        SimpleNamespace(content="scripted critique", tool_calls=None),
+        _tool_msg("propose_controller", {"rationale": "scripted reference", "code": code}),
+        SimpleNamespace(content="scripted critique", tool_calls=None),
+    ]
+    cfg = AgentConfig(max_iters=2, quick_baselines=True, out_dir=str(tmp_path))
+    res = Agent(ScriptedLLM(script), cfg, log=lambda *_: None).run()
+    run_dir = Path(res["out"])
+    run = json.loads((run_dir / "run.json").read_text())
+    assert run["best_iter"] == 2
+    path = write_memo(run_dir)   # Agent.run already wrote one; this checks it is a pure function of run.json
+    assert path == run_dir / "memo.md"
+    assert path.exists()
+    text = path.read_text()
+    for section in ("## 1. Site", "## 2. Utility requirements", "## 3. Selected mitigation",
+                    "## 4. Cost", "## 5. Method and limitations", "## Appendix A",
+                    "## Appendix B", "| Check | Limit | Achieved | Margin | Result |"):
+        assert section in text
+    best = next(i for i in run["iterations"] if i["iter"] == run["best_iter"])
+    assert best["code"].rstrip() in text                     # appendix carries the full controller
+    assert f"${best['report']['cost']['total_usd_per_yr']:,}/yr" in text
+    assert run["scenario"]["source"].split(",")[0] in text

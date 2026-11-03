@@ -132,7 +132,8 @@ Developer Hackathon building period (Oct 27 – Nov 4, 2026); the commit history
 includes the trace pipeline, plant model, verifier, baselines, sandbox, the Muse agent loop (spec reader,
 designer, vision critic), budget ledger, report, tests and the autopilot workflow. Development used an AI
 coding assistant (Claude); the controllers in `runs/` were written by Meta's Muse models at run time.
-The animated run replay (`flatline/replay.py`) was built with Muse Code.
+The animated run replay (`flatline/replay.py`) was built with Muse Code. The interconnection memo
+export (`flatline/memo.py`, `flatline memo <run_dir>`) was also built with Muse Code.
 
 Not ours, used under their licences: the measured power trace (NREL/NLR, CC BY 4.0, see
 [`data/`](data/README.md)) and open-source libraries (NumPy, SciPy, Matplotlib, the OpenAI Python SDK, Plotly).
