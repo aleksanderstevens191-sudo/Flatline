@@ -57,7 +57,7 @@ Computed without any model on the default spec:
 |---|---|---|
 | Uncontrolled | no: 58%/s ramps, 7.8% band RMS | — |
 | Fixed GPU power floor (minimum that meets the grid checks) | no: wastes 14% of all energy | $869k |
-| Tuned classical controller: low-pass + battery + supercap, 500-design grid search | BASELINE_GS | BASELINE_GS_COST |
+| Tuned classical controller: low-pass + battery + supercap, 500-design grid search | yes (136 of 500 designs): best uses a 2,500 kWh battery and a 50% floor | $291k |
 | **Flatline (Muse Wonder + Muse Spark)** | see [latest live run](docs/index.html) | |
 
 Cost is wasted energy at $60/MWh plus storage capital over ten years. All assumptions are in
