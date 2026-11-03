@@ -1,4 +1,4 @@
-"""Command line: `flatline run | baselines | verify | report | budget`."""
+"""Command line: `flatline run | baselines | verify | report | memo | budget`."""
 
 from __future__ import annotations
 
@@ -69,6 +69,11 @@ def cmd_report(a):
     print(write_report(a.run_dir))
 
 
+def cmd_memo(a):
+    from .memo import write_memo
+    print(write_memo(a.run_dir))
+
+
 def cmd_budget(a):
     from .llm import LEDGER, spent_usd
     print(json.dumps({"ledger": str(LEDGER), "spent_usd": round(spent_usd(), 4)}, indent=1))
@@ -103,6 +108,9 @@ def main(argv=None):
     rp = sub.add_parser("report", help="rebuild report.html for a run directory")
     rp.add_argument("run_dir")
     rp.set_defaults(fn=cmd_report)
+    mm = sub.add_parser("memo", help="write memo.md for a run directory")
+    mm.add_argument("run_dir")
+    mm.set_defaults(fn=cmd_memo)
     bg = sub.add_parser("budget", help="show total Meta API spend recorded in the ledger")
     bg.set_defaults(fn=cmd_budget)
     a = p.parse_args(argv)

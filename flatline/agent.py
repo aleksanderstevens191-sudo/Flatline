@@ -431,5 +431,7 @@ class Agent:
         write_report(out)
         from .replay import write_replay
         write_replay(out)
+        from .memo import write_memo
+        write_memo(out)
         self.log(f"      {out}/report.html  (spend ${self.llm.usage.usd:.3f})")
         return {"out": str(out), **{k: run[k] for k in ("best_iter", "stop_reason", "usage")}}
