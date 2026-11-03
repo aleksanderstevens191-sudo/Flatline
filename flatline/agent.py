@@ -347,6 +347,13 @@ class Agent:
                 break
             code, why = args.get("code", ""), args.get("rationale", "")
             rep = run_controller(code, cfg.scenario, spec.to_dict())
+            if rep.get("_arrays") is not None and "grid_w" in rep["_arrays"]:
+                _g = np.asarray(rep["_arrays"]["grid_w"], dtype=float)
+                _k = max(1, int(round(scn.fs / 5.0)))
+                _n = len(_g) // _k * _k
+                if _n:
+                    np.save(out / f"iter{k:02d}_grid.npy",
+                            _g[:_n].reshape(-1, _k).mean(axis=1).astype(np.float32))
             diag = diagnostics(scn, rep)
             critique = ""
             if cfg.use_critic and rep.get("metrics") and "_arrays" in rep:
@@ -422,5 +429,7 @@ class Agent:
             np.savez_compressed(out / "best_arrays.npz", **best["report"]["_arrays"])
         from .report import write_report
         write_report(out)
+        from .replay import write_replay
+        write_replay(out)
         self.log(f"      {out}/report.html  (spend ${self.llm.usage.usd:.3f})")
         return {"out": str(out), **{k: run[k] for k in ("best_iter", "stop_reason", "usage")}}
