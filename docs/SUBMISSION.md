@@ -1,0 +1,53 @@
+# Submission answers (draft)
+
+Track: **Indie developer**. Theme: **Push the Frontier** (energy; understand and control a physical system).
+
+**Project name:** Flatline
+
+**One-liner:** An agent that writes the controller keeping an AI training cluster's power draw inside the
+grid's limits.
+
+**What it does**
+AI training makes every GPU in a cluster speed up and slow down together. Measured on 64 H100s training
+Llama-2-70B and scaled to a 16,000-GPU site, that is a 2.7 MW square wave every ten seconds and 8 MW steps at
+job start and end, right in the frequency band where it can shake power plants. Utilities are starting to
+require large AI loads to prove they can control this. Flatline takes the utility's requirements in plain
+English and a measured power trace, and returns a working controller, the storage it needs, and a
+compliance report. Muse Spark turns the requirements into exact limits. Muse Wonder writes the controller
+as code. A deterministic simulator and verifier score it on the real trace. Muse Spark then looks at the
+resulting plots and explains what failed, and Wonder rewrites until the design passes and stops getting
+cheaper.
+
+**How it uses Meta's models**
+* Muse Spark 1.3 reads a utility spec and extracts machine-checkable limits with structured tool calls,
+  quoting its sources.
+* Muse Wonder 1.0 writes complete controller modules (not parameter tweaks) in a tool-calling loop over its
+  long context, carrying every previous attempt and verifier report forward.
+* Muse Spark 1.3 uses image understanding: it reads the rendered waveform and power spectrum of each attempt
+  and diagnoses the physics, which goes back to Wonder as feedback.
+* Each role uses the cheapest model that can do it. A full design run costs well under a dollar.
+
+**What's technically interesting**
+* Real data: NREL's measured 5 Hz GPU power trace (CC BY 4.0), with a plant model covering GPU power floors,
+  a battery and a supercapacitor bank, including C-rate limits, round-trip losses and capital cost.
+* An honest judge: the LLM never grades itself. A deterministic verifier checks ramp rate, band-limited RMS
+  oscillation (Butterworth band-pass, sliding windows) and energy overhead including storage losses.
+* Hard baselines: a fixed power floor and a 500-design grid search over a tuned classical controller. The agent
+  has to beat both.
+* Causality is enforced: the controller sees only what a real facility controller would see, including
+  scheduler announcements, never future demand.
+* Model-written code is AST-checked and run in an isolated, resource-limited process. Budget is enforced
+  before every call against a committed spend ledger.
+* 21 tests, including the full agent loop against a fake OpenAI-compatible server.
+
+**Impact**
+FERC has ordered reliability standards for large computational loads by the end of 2026, and NERC has issued
+a Level 3 alert. Every new AI campus needs a smoothing strategy its utility will accept, and the
+choice is worth hundreds of thousands of dollars a year per site. Flatline turns that from weeks of
+specialist work into a run that takes minutes and an auditable report.
+
+**What's next**
+Closed-loop operation on live GPU telemetry, real utility tariffs as input, and price-aware storage dispatch
+on ERCOT and PJM market data. This is version zero of an open-source power smoother for training runs.
+
+**Links:** GitHub: <repo URL> · Live report: <GitHub Pages URL> · Video: <URL>

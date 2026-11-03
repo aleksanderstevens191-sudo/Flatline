@@ -1,0 +1,103 @@
+# Flatline
+
+**An agent that writes the controller keeping an AI training cluster's power draw inside the grid's limits.**
+Built on Meta's Muse models for the Meta Global AI Developer Hackathon (Push the Frontier track: energy).
+
+![Measured training power, scaled to a 16k-GPU cluster](docs/problem.png)
+
+## The problem
+
+When a large model trains, every GPU computes, then every GPU waits on the network, then every GPU
+computes again. They do it in lockstep. The plot above is a real measurement: 64 H100s fine-tuning
+Llama-2-70B, sampled five times a second by NREL. The power of all 16 nodes moves together with a
+correlation of 1.00. Scale that to 16,384 GPUs and the grid sees a 2.7 MW square wave every ten seconds,
+an 8 MW step when the job starts and another when it ends.
+
+Utilities care because swings between roughly 0.1 and 20 Hz can excite the mechanical resonances of
+power plants. Microsoft, OpenAI and NVIDIA described the problem in 2025
+([arXiv:2508.14318](https://arxiv.org/abs/2508.14318)) and shipped no code. NERC issued a Level 3 alert on
+large computational loads in 2026, and FERC has ordered standards for them. Every new AI campus now has to
+show its utility a controller that keeps it inside limits like these, and today that is weeks of
+specialist work per site.
+
+## What Flatline does
+
+You give it a utility's requirements in plain English and a training workload's power trace. It returns a
+working controller (Python), the storage it needs, and a pass/fail compliance report against those
+requirements, with the cheapest design it found.
+
+```
+utility spec (prose) ──► Muse Spark ──► machine-checkable limits ─┐
+                                                                  ▼
+measured power trace ──► baselines (no AI) ──► Muse Wonder writes controller code
+                                                      ▲                │
+                         Muse Spark looks at the      │                ▼
+                         plots and diagnoses ◄── sandbox + deterministic verifier
+```
+
+* **Muse Spark reads the spec.** Turns "the RMS of demand in the 0.1–20 Hz band shall not exceed 0.5
+  percent of nameplate over any 60-second window" into numbers, quoting where each came from.
+* **Muse Wonder designs.** Writes a complete controller module and a storage design against the plant
+  model: a GPU power floor ("burner"), a facility battery and a supercapacitor bank, each with real limits,
+  efficiencies and costs.
+* **The verifier judges.** Deterministic code, with no model involved, simulates the controller on the
+  measured trace and checks ramp rate, band-limited oscillation and energy overhead. Only it can say "pass".
+* **Muse Spark critiques with its eyes.** It is shown the rendered waveform and spectrum as an image and
+  writes back what is failing, where and why. The designer rewrites, until the design passes and stops
+  getting cheaper.
+
+The model can see scheduler announcements (job start, job end, evaluation pauses, published 90 s ahead),
+exactly as a training framework would. It never sees future power demand.
+
+## Baselines it has to beat
+
+Computed without any model on the default spec:
+
+| Approach | Passes? | Cost per year |
+|---|---|---|
+| Uncontrolled | no: 58%/s ramps, 7.8% band RMS | — |
+| Fixed GPU power floor (minimum that meets the grid checks) | no: wastes 14% of all energy | $869k |
+| Tuned classical controller: low-pass + battery + supercap, 500-design grid search | BASELINE_GS | BASELINE_GS_COST |
+| **Flatline (Muse Wonder + Muse Spark)** | see [latest live run](docs/index.html) | |
+
+Cost is wasted energy at $60/MWh plus storage capital over ten years. All assumptions are in
+[`flatline/plant.py`](flatline/plant.py), in one place.
+
+## Run it
+
+```bash
+pip install -e ".[dev]"
+pytest -q                                   # 20 tests, no API key needed
+flatline baselines                          # the no-AI baselines
+cp .env.example .env                        # add MODEL_API_KEY from dev.meta.ai
+flatline run                                # live agent run, ~$0.50–2, hard cap $4
+flatline run --spec specs/illustrative_strict.md --scenario nlr+fast
+flatline budget                             # total spend from the ledger
+```
+
+Every run writes `runs/<timestamp>/` with `report.html`, `run.json` (every prompt-visible number, every
+line of code, every critique), each iteration's controller, and the best controller.
+
+**Autopilot.** Add `MODEL_API_KEY` as a repository secret and run the `autopilot` workflow. It runs the agent
+on GitHub's machines, commits the run and publishes the report to GitHub Pages. Spend is written to
+`runs/ledger.jsonl`, and no call is sent that could push the total past $140.
+
+## What is measured and what is assumed
+
+* **Measured:** the power trace (NREL/NLR, CC BY 4.0, see [`data/`](data/README.md)).
+* **Assumed:** that the whole cluster swings in lockstep (the worst case, and what the 16 measured nodes do),
+  a constant non-GPU load of 20% of GPU nameplate, storage costs and efficiencies.
+* **Limited:** the measurement is 5 Hz, so it holds no real content above 2.5 Hz. The `nlr+fast` scenario adds
+  a labelled synthetic sub-second compute/communicate wave to exercise the rest of the band.
+* **Illustrative:** both specs in [`specs/`](specs/) were written for this project in the shape of a real
+  utility requirement. They are not a real tariff.
+* **Sandbox:** model code is AST-checked against an import allow-list and run in an isolated child process
+  with CPU and memory limits. That is defence in depth for a research tool, not a security boundary.
+
+## Where this goes
+
+This repository is version zero of an open-source power smoother for training runs. Next: a closed-loop
+mode that runs the controller against live GPU telemetry, real utility tariffs as input, and price-aware
+storage dispatch on ERCOT and PJM data.
+
+MIT licensed.

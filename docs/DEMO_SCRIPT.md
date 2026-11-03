@@ -1,0 +1,41 @@
+# 3-minute demo script
+
+Record your screen with the latest live `report.html` open in one tab and a terminal in another.
+Speak the lines in quotes. Times are targets, not limits; stay under 3:00.
+
+**0:00–0:20 — The problem (README figure on screen)**
+"This is real power data: 64 H100s training Llama-2-70B, measured by NREL. Every node swings in perfect
+lockstep. Scaled to a 16,000-GPU cluster, the grid sees a 2.7-megawatt square wave every ten seconds, and an
+eight-megawatt step when the job starts. Utilities now require new AI campuses to prove they can control this.
+Microsoft, OpenAI and NVIDIA described the problem last year, and nobody released a tool."
+
+**0:20–0:45 — The input (report: "Spec, as read by Muse Spark")**
+"Flatline takes the utility's requirements as plain English. Muse Spark turns them into exact limits and
+quotes the sentence each number came from. Two percent of nameplate per second. Half a percent RMS between
+0.1 and 20 hertz."
+
+**0:45–1:05 — What exists today (report: the four cards)**
+"Without control, it fails every check. The standard fix is a GPU power floor. It passes the grid checks but
+burns 14 percent of all the energy the site uses, 870 thousand dollars a year. A tuned classical controller,
+best of 500 designs, needs a battery the size of a building."
+
+**1:05–2:05 — The agent (terminal replay, then report: "Design iterations")**
+"Muse Wonder writes a controller from scratch, in Python, along with the storage it needs. A deterministic
+verifier simulates it on the measured trace. Then Muse Spark actually looks at the plots: here it reads the
+spectrum and says what is failing and why. Wonder rewrites." Open iteration 1 critique, then the best
+iteration rationale. "By iteration N it found what grid search never could: it uses the scheduler's
+announcement of the job start to ramp up early, so it barely needs storage."
+
+**2:05–2:35 — The result (report: waveform chart, zoom on a training minute; spectrum)**
+"Before, after. The square wave becomes a gentle line. In the regulated band, the power is down by orders of
+magnitude. It passes every limit for X dollars a year, a Y-times cut against the best classical design."
+
+**2:35–2:55 — Why it holds up (README "What is measured and what is assumed")**
+"Only the verifier can say pass. The model never sees future demand. Every number is in the run file, and the
+whole thing cost under a dollar of API credit to run. Change the spec and it redesigns." Show the strict-spec
+run row on the index page.
+
+**2:55–3:00**
+"Flatline. Open source, on Meta's Muse models."
+
+Fill in N, X and Y from the live run before recording.

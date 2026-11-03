@@ -1,0 +1,68 @@
+# Runs the Flatline agent live against the Meta Model API, commits the run, and publishes
+# the latest report to GitHub Pages. Needs one repository secret: MODEL_API_KEY.
+# Spend is recorded in runs/ledger.jsonl (committed), and every run refuses to start a call
+# that would push the ledger past FLATLINE_BUDGET_USD.
+name: autopilot
+on:
+  workflow_dispatch:
+    inputs:
+      spec:
+        description: "spec file"
+        default: "specs/illustrative_large_load.md"
+      scenario:
+        description: "nlr or nlr+fast"
+        default: "nlr"
+      iters:
+        description: "max design iterations"
+        default: "8"
+      designer:
+        description: "designer model"
+        default: "muse-wonder-1.0"
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: autopilot
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+      FLATLINE_LEDGER: runs/ledger.jsonl
+      FLATLINE_BUDGET_USD: "140"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Run agent
+        run: |
+          flatline run --spec "${{ inputs.spec }}" --scenario "${{ inputs.scenario }}" \
+            --iters "${{ inputs.iters }}" --designer "${{ inputs.designer }}" | tee runs/last_result.json
+      - name: Build site
+        if: always()
+        run: python scripts/build_site.py
+      - name: Commit results
+        if: always()
+        run: |
+          git config user.name "flatline-autopilot"
+          git config user.email "flatline-autopilot@users.noreply.github.com"
+          git add runs docs
+          git commit -m "autopilot: ${{ inputs.spec }} on ${{ inputs.scenario }}" || echo "nothing to commit"
+          git pull --rebase && git push
+      - uses: actions/configure-pages@v5
+        if: always()
+        with:
+          enablement: true
+        continue-on-error: true
+      - uses: actions/upload-pages-artifact@v3
+        if: always()
+        with:
+          path: docs
+      - uses: actions/deploy-pages@v4
+        if: always()
+        continue-on-error: true
