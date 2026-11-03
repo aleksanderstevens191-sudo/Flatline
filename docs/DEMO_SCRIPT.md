@@ -3,7 +3,9 @@
 Record your screen with the latest live `report.html` open in one tab and a terminal in another.
 Speak the lines in quotes. Times are targets, not limits; stay under 3:00.
 
-**0:00–0:20 — The problem (README figure on screen)**
+**0:00–0:03 — Title card:** `docs/cover.jpg` (generated with Muse Image), no voice.
+
+**0:03–0:20 — The problem (README figure on screen)**
 "Everything you'll see was built during this hackathon. This is real power data: 64 H100s training Llama-2-70B, measured by NREL. Every node swings in perfect
 lockstep. Scaled to a 16,000-GPU cluster, the grid sees a 2.7-megawatt square wave every ten seconds, and an
 eight-megawatt step when the job starts. Utilities now require new AI campuses to prove they can control this.
@@ -49,3 +51,5 @@ I built Flatline for @Meta's hackathon: Muse Wonder writes the controller that f
 it against the utility's limits, and Muse Spark *looks at the plots* and tells it what to fix.
 
 Real NREL data. Open source. [video] [repo]
+
+Attach `docs/cover.jpg` if you post without the video; the site link also shows it as the preview card.

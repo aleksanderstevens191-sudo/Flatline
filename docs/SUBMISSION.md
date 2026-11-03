@@ -31,6 +31,9 @@ cheaper.
   long context, carrying every previous attempt and verifier report forward.
 * Muse Spark 1.3 uses image understanding: it reads the rendered waveform and power spectrum of each attempt
   and diagnoses the physics, which goes back to Wonder as feedback.
+* Muse Code (Meta's coding agent) built three features during the hackathon: the animated replay, an
+  independent physics and verifier review that found and fixed four real bugs (including a sandbox escape),
+  and the interconnection memo export. Muse Image made the cover image.
 * Each role uses the cheapest model that can do it. A full design run costs well under a dollar.
 
 **What's technically interesting**

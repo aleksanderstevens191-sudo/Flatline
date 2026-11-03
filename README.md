@@ -1,5 +1,7 @@
 # Flatline
 
+![Flatline: jagged training power becomes a smooth line on the grid](docs/cover.jpg)
+
 **An agent that writes the controller keeping an AI training cluster's power draw inside the grid's limits.**
 Built on Meta's Muse models for the Meta Global AI Developer Hackathon (Push the Frontier track: energy).
 
@@ -135,6 +137,7 @@ coding assistant (Claude); the controllers in `runs/` were written by Meta's Mus
 Three features were built with Muse Code, Meta's coding agent: the animated run replay
 (`flatline/replay.py`), the physics and verifier review ([docs/REVIEW.md](docs/REVIEW.md)), which found and
 fixed four bugs, and the interconnection memo export (`flatline/memo.py`, `flatline memo <run_dir>`).
+The cover image was generated with Muse Image.
 
 Not ours, used under their licences: the measured power trace (NREL/NLR, CC BY 4.0, see
 [`data/`](data/README.md)) and open-source libraries (NumPy, SciPy, Matplotlib, the OpenAI Python SDK, Plotly).
