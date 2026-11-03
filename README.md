@@ -94,6 +94,17 @@ on GitHub's machines, commits the run and publishes the report to GitHub Pages. 
 * **Sandbox:** model code is AST-checked against an import allow-list and run in an isolated child process
   with CPU and memory limits. That is defence in depth for a research tool, not a security boundary.
 
+## Built during the hackathon
+
+Every line of code, spec, test and document in this repository was written during the Meta Global AI
+Developer Hackathon building period (Oct 27 – Nov 4, 2026); the commit history starts on Nov 3, 2026. That
+includes the trace pipeline, plant model, verifier, baselines, sandbox, the Muse agent loop (spec reader,
+designer, vision critic), budget ledger, report, tests and the autopilot workflow. Development used an AI
+coding assistant (Claude); the controllers in `runs/` were written by Meta's Muse models at run time.
+
+Not ours, used under their licences: the measured power trace (NREL/NLR, CC BY 4.0, see
+[`data/`](data/README.md)) and open-source libraries (NumPy, SciPy, Matplotlib, the OpenAI Python SDK, Plotly).
+
 ## Where this goes
 
 This repository is version zero of an open-source power smoother for training runs. Next: a closed-loop

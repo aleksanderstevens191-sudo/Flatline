@@ -1,6 +1,12 @@
 # Submission answers (draft)
 
-Track: **Indie developer**. Theme: **Push the Frontier** (energy; understand and control a physical system).
+Track: **Indie developer**. Problem statement: **Push the Frontier** (energy; understand and control a physical system).
+Bonus categories to flag: **Best Agentic Use-Case**, **Most Viral Project** (submit the X post link).
+
+**What was built during the hackathon:** everything in the repository. The code, specs, tests and docs were written
+Nov 3–4, 2026, and the commit history shows it. Pre-existing and not ours: the NREL measured power trace (CC BY 4.0)
+and open-source libraries. Development used an AI coding assistant (Claude). The controllers shown in the
+demo were written live by Muse Wonder.
 
 **Project name:** Flatline
 
