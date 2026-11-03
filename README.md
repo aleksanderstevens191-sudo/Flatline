@@ -137,6 +137,7 @@ coding assistant (Claude); the controllers in `runs/` were written by Meta's Mus
 Three features were built with Muse Code, Meta's coding agent: the animated run replay
 (`flatline/replay.py`), the physics and verifier review ([docs/REVIEW.md](docs/REVIEW.md)), which found and
 fixed four bugs, and the interconnection memo export (`flatline/memo.py`, `flatline memo <run_dir>`).
+The 3D landing page polish (glass data hall, lattice towers, glowing grid floor) was built with Muse Code.
 The cover image was generated with Muse Image.
 
 Not ours, used under their licences: the measured power trace (NREL/NLR, CC BY 4.0, see

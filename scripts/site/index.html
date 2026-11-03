@@ -42,14 +42,22 @@ a:hover{text-decoration-color:var(--text)}
 .no-webgl .fallback{display:block}
 .title{position:absolute;left:clamp(16px,5vw,64px);top:clamp(20px,6vh,72px);max-width:34rem;pointer-events:none}
 .title h1{font:700 clamp(64px,11vw,148px)/.82 var(--cond);letter-spacing:-.01em;margin:0;
-  color:transparent;-webkit-text-stroke:1.5px var(--text);transition:color .6s ease}
-body[data-mode="flat"] .title h1{color:var(--text)}
-.title p{margin:18px 0 0;max-width:30rem;color:var(--text);font-size:clamp(16px,1.6vw,19px);text-shadow:0 1px 12px var(--ink)}
+  color:var(--text);text-shadow:0 0 26px color-mix(in srgb,var(--alarm) 55%,transparent),0 2px 18px var(--ink);
+  transition:text-shadow .6s ease}
+body[data-mode="flat"] .title h1{text-shadow:0 0 26px color-mix(in srgb,var(--ok) 55%,transparent),0 2px 18px var(--ink)}
+.title p{margin:18px 0 0;max-width:30rem;color:var(--text);font-size:clamp(16px,1.6vw,19px);
+  background:color-mix(in srgb,var(--panel) 58%,transparent);border:1px solid color-mix(in srgb,var(--rule) 75%,transparent);
+  border-radius:12px;padding:14px 18px;backdrop-filter:blur(10px) saturate(135%);-webkit-backdrop-filter:blur(10px) saturate(135%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 32px rgba(0,0,0,.35)}
 
 .console{position:absolute;left:clamp(16px,5vw,64px);right:clamp(16px,5vw,64px);bottom:clamp(16px,4vh,40px);
   display:grid;grid-template-columns:auto 1fr auto;gap:20px 36px;align-items:end;
-  padding:18px 22px;background:color-mix(in srgb,var(--panel) 86%,transparent);
-  border:1px solid var(--rule);border-radius:4px;backdrop-filter:blur(6px)}
+  padding:18px 22px;background:color-mix(in srgb,var(--panel) 62%,transparent);
+  border:1px solid rgba(255,255,255,.14);border-radius:16px;
+  backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 18px 50px rgba(0,0,0,.5),0 0 44px rgba(94,240,192,.07)}
+.console::before{content:"";position:absolute;left:14px;right:14px;top:0;height:1px;border-radius:1px;
+  background:linear-gradient(90deg,transparent,#7fd8ff 22%,#5ef0c0 55%,#ff6a55 85%,transparent);opacity:.65}
 .switch{display:flex;flex-direction:column;gap:8px}
 .switch .lbl,.read .lbl{color:var(--mute);font-size:14px}
 .seg{display:inline-flex;border:1px solid var(--rule);border-radius:3px;overflow:hidden}

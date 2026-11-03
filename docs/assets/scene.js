@@ -60,12 +60,12 @@ scene.fog = new THREE.Fog(C.bg, 60, 190);
 const camera = new THREE.PerspectiveCamera(42, stage.clientWidth / stage.clientHeight, 0.1, 400);
 const narrow = () => stage.clientWidth < 720;
 function frameCamera() {
-  if (narrow()) camera.position.set(-30, 34, 52);
-  else camera.position.set(-20, 24, 40);
+  if (narrow()) camera.position.set(-34, 36, 56);
+  else camera.position.set(-26, 21, 43);
 }
 frameCamera();
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(24, -3.5, -12);
+controls.target.set(30, -2.5, -14);
 controls.enableDamping = true;
 controls.enablePan = false;
 controls.minDistance = 14;
@@ -78,35 +78,90 @@ const moon = new THREE.DirectionalLight(0xbcd3ea, 0.7);
 moon.position.set(-30, 40, 20);
 scene.add(moon);
 
+// Ground: a dark, slightly metallic plane (sheen from the key light) under a
+// glowing perspective grid that fog fades into the dark.
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(420, 420),
+  new THREE.MeshStandardMaterial({ color: 0x0a1723, roughness: 0.34, metalness: 0.72 }));
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.06;
+scene.add(ground);
 const grid = new THREE.GridHelper(420, 105, C.line, C.line);
 grid.material.transparent = true;
-grid.material.opacity = 0.35;
+grid.material.opacity = 0.42;
+grid.position.y = 0.0;
 scene.add(grid);
 
 // ---------- data hall ----------
 const hall = new THREE.Group();
 scene.add(hall);
+// Glassy holographic shell: a translucent volume with glowing cyan edges.
+const shellGeo = new THREE.BoxGeometry(18, 3.6, 11);
+const glass = new THREE.Mesh(shellGeo, new THREE.MeshPhysicalMaterial({
+  color: 0x8fd2ff, transparent: true, opacity: 0.07, roughness: 0.12, metalness: 0,
+  side: THREE.DoubleSide, depthWrite: false }));
+glass.position.set(0, 1.9, 0);
+hall.add(glass);
 const shell = new THREE.LineSegments(
-  new THREE.EdgesGeometry(new THREE.BoxGeometry(18, 3.6, 11)),
-  new THREE.LineBasicMaterial({ color: C.steel, transparent: true, opacity: 0.55 }));
-shell.position.set(0, 1.8, 0);
+  new THREE.EdgesGeometry(shellGeo),
+  new THREE.LineBasicMaterial({ color: 0x7fd8ff, transparent: true, opacity: 0.9 }));
+shell.position.copy(glass.position);
 hall.add(shell);
+// Raised base plate with small edge lights around its rim.
+const plate = new THREE.Mesh(new THREE.BoxGeometry(19.4, 0.22, 12.4),
+  new THREE.MeshStandardMaterial({ color: 0x0e1f30, roughness: 0.42, metalness: 0.65 }));
+plate.position.y = 0.08;
+hall.add(plate);
+{
+  const lightGeo = new THREE.BoxGeometry(0.22, 0.07, 0.07);
+  const lightMat = new THREE.MeshBasicMaterial({ color: 0x9fe8ff });
+  const spots = [];
+  for (let x = -9.2; x <= 9.2; x += 1.15) { spots.push([x, -6.2]); spots.push([x, 6.2]); }
+  for (let z = -5.0; z <= 5.0; z += 1.25) { spots.push([-9.7, z]); spots.push([9.7, z]); }
+  const edgeLights = new THREE.InstancedMesh(lightGeo, lightMat, spots.length);
+  const lm = new THREE.Matrix4();
+  spots.forEach(([x, z], i) => edgeLights.setMatrixAt(i, lm.makeTranslation(x, 0.22, z)));
+  hall.add(edgeLights);
+}
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 11),
-  new THREE.MeshStandardMaterial({ color: 0x0b1824, roughness: 0.9 }));
+  new THREE.MeshStandardMaterial({ color: 0x0b1824, roughness: 0.55, metalness: 0.4 }));
 floor.rotation.x = -Math.PI / 2;
-floor.position.y = 0.02;
+floor.position.y = 0.2;
 hall.add(floor);
 
 const ROWS = 6, PER_ROW = 14;
 const rackGeo = new THREE.BoxGeometry(0.9, 2.2, 1.1);
+// Procedural rack fronts (no image files): dark panels with rows of light
+// strips. The emissive map carries the strips, so they glow with GPU load.
+function rackTextures() {
+  const panel = document.createElement('canvas'); panel.width = 128; panel.height = 256;
+  const glow = document.createElement('canvas'); glow.width = 128; glow.height = 256;
+  const p = panel.getContext('2d'), g = glow.getContext('2d');
+  p.fillStyle = '#101f2e'; p.fillRect(0, 0, 128, 256);
+  g.fillStyle = '#000'; g.fillRect(0, 0, 128, 256);
+  for (let y = 10; y < 246; y += 18) {
+    p.fillStyle = '#0a1622'; p.fillRect(6, y, 116, 13);
+    p.fillStyle = '#27435c'; p.fillRect(6, y, 116, 1);
+    for (let x = 12; x < 108; x += 10) {
+      if ((x * 7 + y * 13) % 3) continue;
+      p.fillStyle = '#7fc4ff'; p.fillRect(x, y + 4, 5, 3);
+      g.fillStyle = '#cfeeff'; g.fillRect(x, y + 4, 5, 3);
+    }
+    g.fillStyle = '#8fd8ff'; g.fillRect(112, y + 3, 8, 2);
+  }
+  const map = new THREE.CanvasTexture(panel);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, emissiveMap: new THREE.CanvasTexture(glow) };
+}
+const rackTex = rackTextures();
 const rackMat = new THREE.MeshStandardMaterial({
-  color: 0x0d1e2c, emissive: C.rack, emissiveIntensity: 0.3, roughness: 0.6, metalness: 0.3 });
+  map: rackTex.map, emissiveMap: rackTex.emissiveMap,
+  color: 0xb9c9d6, emissive: C.rack, emissiveIntensity: 0.3, roughness: 0.6, metalness: 0.3 });
 const racks = new THREE.InstancedMesh(rackGeo, rackMat, ROWS * PER_ROW);
 const m4 = new THREE.Matrix4();
 let k = 0;
 for (let r = 0; r < ROWS; r++) {
   for (let c = 0; c < PER_ROW; c++) {
-    m4.makeTranslation(-7.8 + c * 1.2, 1.12, -4 + r * 1.6);
+    m4.makeTranslation(-7.8 + c * 1.2, 1.31, -4 + r * 1.6);
     racks.setMatrixAt(k++, m4);
   }
 }
@@ -133,19 +188,36 @@ const CONDUCTOR_Y = 8.5;
 const along = (s, y = CONDUCTOR_Y, side = 0) =>
   START.clone().addScaledVector(DIR, s * LEN).addScaledVector(SIDE, side).setY(y);
 
-const towerMat = new THREE.LineBasicMaterial({ color: C.steel, transparent: true, opacity: 0.8 });
+const towerMat = new THREE.LineBasicMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0.95 });
 function tower(pos) {
+  // Lattice tower: four legs tapering to a waist, X-bracing on every face,
+  // two cross-arms, and insulator strings hanging at the conductor points.
   const h = 10.5, w = 1.4, arm = 3.2;
   const p = [];
   const leg = (x0, z0, x1, z1, y0, y1) => p.push(x0, y0, z0, x1, y1, z1);
-  leg(-w, -w, -0.35, -0.35, 0, h); leg(w, -w, 0.35, -0.35, 0, h);
-  leg(-w, w, -0.35, 0.35, 0, h); leg(w, w, 0.35, 0.35, 0, h);
-  for (let y = 1.5; y < h; y += 1.8) {             // cross bracing
-    const t = y / h, a = w * (1 - t) + 0.35 * t, t2 = Math.min(1, (y + 1.8) / h), b = w * (1 - t2) + 0.35 * t2;
-    leg(-a, -a, b, b, y, Math.min(h, y + 1.8)); leg(a, -a, -b, b, y, Math.min(h, y + 1.8));
+  const half = (y) => {                            // leg half-spacing at height y
+    const t = Math.min(1, y / (h * 0.78));
+    return w * (1 - t) + 0.35 * t;
+  };
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    leg(sx * w, sz * w, sx * 0.35, sz * 0.35, 0, h * 0.78);
+    leg(sx * 0.35, sz * 0.35, 0, 0, h * 0.78, h);
   }
-  leg(-arm, 0, arm, 0, h - 1.6, h - 1.6);          // cross-arm
-  leg(-arm, 0, 0, 0, h - 1.6, h); leg(arm, 0, 0, 0, h - 1.6, h);
+  for (let y = 1.2; y < h * 0.78; y += 1.5) {      // X-bracing, front/back and sides
+    const y2 = Math.min(h * 0.78, y + 1.5), a = half(y), b = half(y2);
+    leg(-a, -a, b, -b, y, y2); leg(a, -a, -b, -b, y, y2);
+    leg(-a, a, b, b, y, y2); leg(a, a, -b, b, y, y2);
+    leg(-a, -a, -b, b, y, y2); leg(-a, a, -b, -b, y, y2);
+    leg(a, -a, b, b, y, y2); leg(a, a, b, -b, y, y2);
+  }
+  for (const ay of [h - 1.6, h - 2.9]) {            // two cross-arms + ties to the peak
+    leg(-arm, 0, arm, 0, ay, ay);
+    leg(-arm, 0, 0, 0, ay, h); leg(arm, 0, 0, 0, ay, h);
+    for (const ix of [-arm, 0, arm]) {              // insulator string: stem + sheds
+      leg(ix, 0, ix, 0, ay, ay - 0.85);
+      for (let s = 0.25; s < 0.85; s += 0.2) leg(ix - 0.16, 0, ix + 0.16, 0, ay - s, ay - s);
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
   const t = new THREE.LineSegments(g, towerMat);
@@ -193,13 +265,42 @@ edgeGeo.setIndex(idx);
 const edgeMat = new THREE.MeshBasicMaterial({ color: C.alarm, side: THREE.DoubleSide, transparent: true,
   opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
 scene.add(new THREE.Mesh(edgeGeo, edgeMat));
+// soft halo ribbon around the core, same data, wider and fainter
+const haloPos = new Float32Array(M * 2 * 3);
+const haloGeo = new THREE.BufferGeometry();
+haloGeo.setAttribute('position', new THREE.BufferAttribute(haloPos, 3));
+haloGeo.setIndex(idx);
+const haloMat = new THREE.MeshBasicMaterial({ color: C.alarm, side: THREE.DoubleSide, transparent: true,
+  opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false });
+scene.add(new THREE.Mesh(haloGeo, haloMat));
+const tops = new Float32Array(M);   // trace height per sample, reused by the sparkle
+// faint particle sparkle drifting along the beam (positions come from the
+// same sampled trace; nothing about the shape is faked)
+const P_COUNT = 220;
+const pPos = new Float32Array(P_COUNT * 3);
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const sparkTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.4, 'rgba(255,255,255,.45)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+const pMat = new THREE.PointsMaterial({ size: 0.55, map: sparkTex, color: C.alarm, transparent: true,
+  opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true });
+const sparkle = new THREE.Points(pGeo, pMat);
+sparkle.frustumCulled = false;
+scene.add(sparkle);
 const SCALE = 0.62;           // scene units per MW
 const HALF = 0.16;            // half-thickness of the trace
 
 // ---------- post ----------
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(stage.clientWidth, stage.clientHeight), 0.55, 0.4, 0.5);
+const bloom = new UnrealBloomPass(new THREE.Vector2(stage.clientWidth, stage.clientHeight), 0.65, 0.4, 0.5);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -217,7 +318,7 @@ function setMode(m) {
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
   document.body.dataset.mode = m;
   const col = m === 'raw' ? C.alarm : C.ok;
-  waveMat.color.copy(col); edgeMat.color.copy(col);
+  waveMat.color.copy(col); edgeMat.color.copy(col); haloMat.color.copy(col); pMat.color.copy(col);
   const v = D.verdict[m];
   $('verdict').textContent = v.text;
   $('limit').textContent = v.limit;
@@ -267,13 +368,28 @@ function frame() {
     const p = sample(arr, t - s * WIN_S);
     const base = along(s * 0.97 + 0.01, CONDUCTOR_Y + 2.2);
     const top = base.y + (p - REF) * SCALE;
+    tops[i] = top;
     wavePos.set([base.x, base.y, base.z, base.x, top, base.z], i * 6);
     edgePos.set([base.x, top - HALF, base.z, base.x, top + HALF, base.z], i * 6);
+    haloPos.set([base.x, top - HALF * 3.4, base.z, base.x, top + HALF * 3.4, base.z], i * 6);
   }
   waveGeo.attributes.position.needsUpdate = true;
   edgeGeo.attributes.position.needsUpdate = true;
+  haloGeo.attributes.position.needsUpdate = true;
   waveGeo.computeBoundingSphere();
   edgeGeo.computeBoundingSphere();
+  haloGeo.computeBoundingSphere();
+  // sparkle: drift slowly along the beam, riding the trace height at each point
+  const drift = reduceMotion ? 0 : clk.elapsedTime * 0.008;
+  for (let j = 0; j < P_COUNT; j++) {
+    const frac = (j / P_COUNT + drift) % 1;
+    const idxTop = Math.min(M - 1, Math.floor(frac * (M - 1)));
+    const dist = (frac * 0.97 + 0.01) * LEN;
+    pPos[j * 3] = START.x + DIR.x * dist;
+    pPos[j * 3 + 1] = tops[idxTop] + ((j * 37) % 10 - 5) * 0.05;
+    pPos[j * 3 + 2] = START.z + DIR.z * dist;
+  }
+  pGeo.attributes.position.needsUpdate = true;
   controls.update();
   composer.render();
   if ((hudTick = (hudTick + 1) % 4) === 0) updateHUD();
