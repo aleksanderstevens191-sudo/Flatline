@@ -162,6 +162,62 @@ def run_rows(runs):
     return "".join(out)
 
 
+ARM_ORDER = ["Muse Wonder, with vision critic", "Muse Wonder, no critic", "Muse Spark, with vision critic"]
+WORKLOAD_LABEL = {"nlr": "Llama-2-70B", "nlr+fast": "Llama-2-70B + fast swings", "sd": "Stable Diffusion",
+                  "sd+fast": "Stable Diffusion + fast swings"}
+SPEC_SHORT = {"illustrative_large_load": "standard", "illustrative_strict": "strict"}
+
+
+def pct(v):
+    return '—' if v is None else f'{v * 100:.0f}%'
+
+
+def bench_section():
+    path = ROOT / "runs" / "bench" / "summary.json"
+    if not path.exists():
+        return ""
+    b = json.loads(path.read_text())
+    if not b["runs"]:
+        return ""
+    arms = sorted(b["arms"], key=lambda a: ARM_ORDER.index(a["arm"]) if a["arm"] in ARM_ORDER else 9)
+    arm_rows = "".join(
+        f"<tr><td>{html.escape(a['arm'])}</td><td class='n'>{a['passed']} / {a['runs']}</td>"
+        f"<td class='n'>{a['wins']} / {a['runs']}</td>"
+        f"<td class='n wide'>{pct(a['median_cost_vs_classical'])}</td>"
+        f"<td class='wide'>${a['api_usd']:.2f}</td></tr>" for a in arms)
+    run_rows = []
+    for r in sorted(b["runs"], key=lambda r: (ARM_ORDER.index(r["arm"]) if r["arm"] in ARM_ORDER else 9, r["scenario"], r["spec"], r["id"])):
+        d = ROOT / r["dir"]
+        link = ""
+        if (d / "report.html").exists():
+            name = f"bench-{r['id']}"
+            shutil.copy(d / "report.html", DOCS / "runs" / f"{name}.html")
+            link = f"<a href='runs/{name}.html'>Report</a>"
+            if (d / "replay.html").exists():
+                shutil.copy(d / "replay.html", DOCS / "runs" / f"{name}-replay.html")
+                link += f" <a href='runs/{name}-replay.html'>Replay</a>"
+        agent = money(r["agent_usd_yr"]) if r["passed"] else "No pass"
+        run_rows.append(
+            f"<tr><td>{html.escape(WORKLOAD_LABEL.get(r['scenario'], r['scenario']))}<br><span class='note'>{SPEC_SHORT.get(r['spec'], r['spec'])} spec · {html.escape(r['arm'])}</span></td>"
+            f"<td class='n {'yes' if r['win'] else ('no' if not r['passed'] else '')}'>{agent}</td>"
+            f"<td class='n wide'>{money(r['classical_usd_yr']) if r['classical_usd_yr'] else 'No pass'}</td>"
+            f"<td class='wide'>${r['api_usd']:.2f}</td><td>{link}</td></tr>")
+    main_arm = next((a for a in arms if a["arm"] == ARM_ORDER[0]), None)
+    lede = (f"{len(b['runs'])} independent live runs on GitHub Actions: two measured workloads, each also with synthetic "
+            "sub-second swings, two utility specs, and three agent setups. A run wins when its design passes every limit "
+            "and costs less per year than the best of 500 tuned classical designs. "
+            f"Total API cost: ${b['total_api_usd']:.2f}.")
+    return f"""<section>
+    <h2>Twenty live runs</h2>
+    <p class="lede">{lede}</p>
+    <table><thead><tr><th>Agent setup</th><th>Passed</th><th>Beat classical</th><th class="wide">Median cost vs classical</th><th class="wide">API cost</th></tr></thead>
+    <tbody>{arm_rows}</tbody></table>
+    <details class="all"><summary>Every benchmark run</summary>
+    <table class="runs"><thead><tr><th>Workload</th><th>Flatline</th><th class="wide">Best classical</th><th class="wide">API cost</th><th>Open</th></tr></thead>
+    <tbody>{''.join(run_rows)}</tbody></table></details>
+  </section>"""
+
+
 def main():
     runs = load_runs()
     d, run = featured(runs)
@@ -176,6 +232,7 @@ def main():
     else:
         page = page.replace("{{COMPARE_ROWS}}", "<tr><td colspan=6>No live run yet. Run the autopilot workflow.</td></tr>")
     page = (page.replace("{{RUN_ROWS}}", run_rows(runs) or "<tr><td colspan=5>No live runs yet.</td></tr>")
+                .replace("{{BENCH}}", bench_section())
                 .replace("{{UPDATED}}", time.strftime("%B %-d, %Y")))
     (DOCS / "index.html").write_text(page)
     print(f"{len(runs)} live runs indexed; featured: {d.name if d else 'none'}")

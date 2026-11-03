@@ -104,6 +104,7 @@ ol.steps li{padding:22px 22px 0 0;counter-increment:s;position:relative}
 ol.steps li::before{content:counter(s);font:700 44px/1 var(--cond);color:var(--steel);display:block;margin-bottom:12px}
 ol.steps li b{display:block;font:600 21px/1.2 var(--cond);margin-bottom:6px}
 ol.steps li p{margin:0;color:var(--mute);font-size:16px}
+details.all{margin-top:22px}details.all summary{cursor:pointer;color:var(--mute);font-size:15px;padding:8px 0}
 footer{max-width:1060px;margin:0 auto;padding:28px clamp(16px,5vw,40px) 56px;color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
 footer p{margin:0 0 6px;max-width:80ch}
 
@@ -172,6 +173,8 @@ footer p{margin:0 0 6px;max-width:80ch}
       <li><b>Look and revise</b><p>Muse Spark reads the resulting plots, explains what failed, and Wonder rewrites. Repeat until it passes and stops getting cheaper.</p></li>
     </ol>
   </section>
+
+  {{BENCH}}
 
   <section>
     <h2>Every live run</h2>
