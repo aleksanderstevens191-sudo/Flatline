@@ -27,6 +27,17 @@ import numpy as np
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 NLR_CSV = DATA_DIR / "nlr_llama2_70b_lora_16node_5hz.csv"
 
+# Measured workloads. Window: default crop, seconds of the original trace (None = to the end).
+WORKLOADS = {
+    "nlr": {"csv": NLR_CSV, "window": (200.0, 2074.0),
+            "source": "NREL/NLR Generative AI Workload Power Profiles (CC BY 4.0), Llama-2-70B LoRA, 16x4 H100",
+            "label": "Llama-2-70B fine-tune"},
+    "sd": {"csv": DATA_DIR / "nlr_sd_16node_5hz.csv", "window": (40.0, None),
+           "source": "NREL/NLR Generative AI Workload Power Profiles (CC BY 4.0), Stable Diffusion training, 16x4 H100",
+           "label": "Stable Diffusion training"},
+}
+SCENARIOS = ("nlr", "nlr+fast", "sd", "sd+fast")
+
 H100_TDP_W = 700.0
 
 
@@ -84,9 +95,12 @@ class Scenario:
         }
 
 
-def _load_nlr_per_gpu() -> tuple[np.ndarray, np.ndarray]:
-    raw = np.loadtxt(NLR_CSV, delimiter=",", comments="#", skiprows=3)
+def _load_per_gpu(workload: str = "nlr") -> tuple[np.ndarray, np.ndarray]:
+    raw = np.loadtxt(WORKLOADS[workload]["csv"], delimiter=",", comments="#", skiprows=3)
     return raw[:, 0], raw[:, 1]
+
+
+_load_nlr_per_gpu = _load_per_gpu  # backwards-compatible name
 
 
 def _detect_events(t: np.ndarray, per_gpu: np.ndarray, lead_s: float) -> list[dict]:
@@ -150,22 +164,27 @@ def _fast_overlay(n: int, fs: float, rng: np.random.Generator, period_s: float =
 
 
 def load_scenario(name: str = "nlr", *, n_gpus: int = 16384, fs: float = 50.0,
-                  window_s: tuple[float, float] | None = (200.0, 2074.0),
+                  window_s: tuple[float, float | None] | None | str = "default",
                   base_frac: float = 0.20, lead_s: float = 90.0, seed: int = 7) -> Scenario:
     """Build a cluster-scale scenario.
 
-    name: "nlr" (measured), or "nlr+fast" (measured slow dynamics with the synthetic
-    sub-second overlay applied during training).
-    window_s: crop (in seconds of the original trace). The default 10-minute window covers
-    the job-start step, ~50 training oscillations and one evaluation pause. ``None`` keeps
-    the full 34-minute job.
+    name: "<workload>" (measured) or "<workload>+fast" (measured slow dynamics with the
+    synthetic sub-second overlay applied during training). Workloads: "nlr" (Llama-2-70B
+    LoRA) and "sd" (Stable Diffusion), both measured on 64 H100s by NREL/NLR.
+    window_s: crop in seconds of the original trace; "default" uses the workload's own crop
+    (job start through job end), ``None`` keeps everything.
     """
-    if name not in ("nlr", "nlr+fast"):
-        raise ValueError(f"unknown scenario {name!r}")
-    t_src, per_gpu = _load_nlr_per_gpu()
+    if name not in SCENARIOS:
+        raise ValueError(f"unknown scenario {name!r}; choose from {SCENARIOS}")
+    workload = name.split("+")[0]
+    w = WORKLOADS[workload]
+    t_src, per_gpu = _load_per_gpu(workload)
     events = _detect_events(t_src, per_gpu, lead_s)
+    if window_s == "default":
+        window_s = w["window"]
     if window_s is not None:
         lo, hi = window_s
+        hi = float(t_src[-1]) if hi is None else hi
         m = (t_src >= lo) & (t_src <= hi)
         t_src, per_gpu = t_src[m] - lo, per_gpu[m]
         events = [dict(e, t=round(e["t"] - lo, 1), t_announce=round(max(0.0, e["t_announce"] - lo), 1))
@@ -179,7 +198,7 @@ def load_scenario(name: str = "nlr", *, n_gpus: int = 16384, fs: float = 50.0,
         f"Non-GPU IT load modelled as a constant {base_frac:.0%} of GPU nameplate.",
         f"Scheduler events published {lead_s:.0f} s before they happen.",
     ]
-    if name == "nlr+fast":
+    if name.endswith("+fast"):
         rng = np.random.default_rng(seed)
         idle = np.percentile(per, 5)
         overlay = _fast_overlay(len(per), fs, rng)
@@ -196,6 +215,6 @@ def load_scenario(name: str = "nlr", *, n_gpus: int = 16384, fs: float = 50.0,
         gpu_tdp_w=H100_TDP_W,
         base_w=base_frac * gpu_max,
         events=events,
-        source="NREL/NLR Generative AI Workload Power Profiles (CC BY 4.0), Llama-2-70B LoRA, 16x4 H100",
+        source=w["source"],
         notes=notes,
     )

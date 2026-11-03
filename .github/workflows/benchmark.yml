@@ -1,0 +1,118 @@
+# Live benchmark: many agent runs in parallel across workloads, specs, designer models and
+# with/without the vision critic. Needs the MODEL_API_KEY secret.
+# Spend control: each job is hard-capped by --run-cap (default $3) and refuses any call that
+# would push the committed ledger past FLATLINE_BUDGET_USD. 20 jobs x $3 = $60 worst case.
+name: benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      run_cap:
+        description: "USD cap per run"
+        default: "3"
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: benchmark
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          # main arm: Muse Wonder designs, Muse Spark critiques the plots
+          - { id: wonder-critic-nlr-std,      scenario: nlr,      spec: illustrative_large_load, designer: muse-wonder-1.0, critic: "1" }
+          - { id: wonder-critic-nlr-strict,   scenario: nlr,      spec: illustrative_strict,     designer: muse-wonder-1.0, critic: "1" }
+          - { id: wonder-critic-sd-std,       scenario: sd,       spec: illustrative_large_load, designer: muse-wonder-1.0, critic: "1" }
+          - { id: wonder-critic-sd-strict,    scenario: sd,       spec: illustrative_strict,     designer: muse-wonder-1.0, critic: "1" }
+          - { id: wonder-critic-nlrf-std,     scenario: nlr+fast, spec: illustrative_large_load, designer: muse-wonder-1.0, critic: "1" }
+          - { id: wonder-critic-nlrf-strict,  scenario: nlr+fast, spec: illustrative_strict,     designer: muse-wonder-1.0, critic: "1" }
+          - { id: wonder-critic-sdf-std,      scenario: sd+fast,  spec: illustrative_large_load, designer: muse-wonder-1.0, critic: "1" }
+          - { id: wonder-critic-sdf-strict,   scenario: sd+fast,  spec: illustrative_strict,     designer: muse-wonder-1.0, critic: "1" }
+          # repeats of the main arm, to see run-to-run variance
+          - { id: wonder-critic-nlr-std-r2,   scenario: nlr,      spec: illustrative_large_load, designer: muse-wonder-1.0, critic: "1" }
+          - { id: wonder-critic-nlr-strict-r2, scenario: nlr,     spec: illustrative_strict,     designer: muse-wonder-1.0, critic: "1" }
+          - { id: wonder-critic-sd-std-r2,    scenario: sd,       spec: illustrative_large_load, designer: muse-wonder-1.0, critic: "1" }
+          - { id: wonder-critic-sd-strict-r2, scenario: sd,       spec: illustrative_strict,     designer: muse-wonder-1.0, critic: "1" }
+          # ablation: no vision critic
+          - { id: wonder-nocritic-nlr-std,    scenario: nlr,      spec: illustrative_large_load, designer: muse-wonder-1.0, critic: "0" }
+          - { id: wonder-nocritic-nlr-strict, scenario: nlr,      spec: illustrative_strict,     designer: muse-wonder-1.0, critic: "0" }
+          - { id: wonder-nocritic-sd-std,     scenario: sd,       spec: illustrative_large_load, designer: muse-wonder-1.0, critic: "0" }
+          - { id: wonder-nocritic-sd-strict,  scenario: sd,       spec: illustrative_strict,     designer: muse-wonder-1.0, critic: "0" }
+          # ablation: the cheaper model as designer
+          - { id: spark-critic-nlr-std,       scenario: nlr,      spec: illustrative_large_load, designer: muse-spark-1.3,  critic: "1" }
+          - { id: spark-critic-nlr-strict,    scenario: nlr,      spec: illustrative_strict,     designer: muse-spark-1.3,  critic: "1" }
+          - { id: spark-critic-sd-std,        scenario: sd,       spec: illustrative_large_load, designer: muse-spark-1.3,  critic: "1" }
+          - { id: spark-critic-sd-strict,     scenario: sd,       spec: illustrative_strict,     designer: muse-spark-1.3,  critic: "1" }
+    env:
+      MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+      FLATLINE_LEDGER: job_ledger.jsonl
+      FLATLINE_BUDGET_USD: "140"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Run agent
+        run: |
+          mkdir -p "runs/bench/${{ matrix.id }}"
+          cp runs/ledger.jsonl job_ledger.jsonl
+          N=$(wc -l < job_ledger.jsonl)
+          extra=""
+          [ "${{ matrix.critic }}" = "0" ] && extra="--no-critic"
+          flatline run --scenario "${{ matrix.scenario }}" --spec "specs/${{ matrix.spec }}.md" \
+            --designer "${{ matrix.designer }}" --iters 8 --run-cap "${{ inputs.run_cap }}" \
+            --out "runs/bench/${{ matrix.id }}" $extra || echo "run ended without a passing design"
+          tail -n +$((N + 1)) job_ledger.jsonl > "runs/bench/${{ matrix.id }}/ledger_new.jsonl" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-${{ matrix.id }}
+          path: runs/bench/${{ matrix.id }}
+          if-no-files-found: warn
+
+  collect:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - uses: actions/download-artifact@v4
+        with:
+          path: _artifacts
+      - name: Merge runs and spend
+        run: |
+          mkdir -p runs/bench
+          for d in _artifacts/bench-*; do
+            id=${d#_artifacts/bench-}
+            mkdir -p "runs/bench/$id"
+            cp -r "$d"/. "runs/bench/$id/"
+            [ -f "runs/bench/$id/ledger_new.jsonl" ] && cat "runs/bench/$id/ledger_new.jsonl" >> runs/ledger.jsonl
+            rm -f "runs/bench/$id/ledger_new.jsonl"
+          done
+          python scripts/bench_summary.py
+          python scripts/build_site.py
+      - name: Commit
+        run: |
+          git config user.name "flatline-benchmark"
+          git config user.email "flatline-benchmark@users.noreply.github.com"
+          git add runs docs
+          git commit -m "benchmark: $(ls runs/bench | grep -vc json) live runs" || echo "nothing to commit"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+      - uses: actions/configure-pages@v5
+        continue-on-error: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - uses: actions/deploy-pages@v4
+        continue-on-error: true

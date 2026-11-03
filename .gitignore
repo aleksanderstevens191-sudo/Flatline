@@ -6,3 +6,4 @@ runs/*
 !runs/.cache/
 !runs/ledger.jsonl
 !runs/2026*/
+!runs/bench/

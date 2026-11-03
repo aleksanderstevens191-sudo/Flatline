@@ -224,3 +224,14 @@ def test_memo_offline(tmp_path):
     assert best["code"].rstrip() in text                     # appendix carries the full controller
     assert f"${best['report']['cost']['total_usd_per_yr']:,}/yr" in text
     assert run["scenario"]["source"].split(",")[0] in text
+
+
+def test_second_workload_loads():
+    from flatline.traces import SCENARIOS
+    assert "sd" in SCENARIOS
+    sd = load_scenario("sd")
+    kinds = [e["kind"] for e in sd.events]
+    assert kinds[0] == "job_start" and "job_end" in kinds and kinds.count("pause_start") >= 5
+    # the default Llama scenario is unchanged by the workload registry
+    nlr = load_scenario("nlr")
+    assert nlr.n == 93700 and nlr.events[0]["t"] == 89.2
