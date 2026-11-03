@@ -50,7 +50,9 @@ cheaper.
 On a measured Llama-2-70B training trace scaled to 16,384 H100s, Muse Wonder's eighth design passed every limit
 at $86k per year with 0.6% wasted energy. The cheapest fixed GPU power floor that meets the grid checks wastes 14%
 ($869k/yr), and the best of 500 tuned classical designs needs a battery eight times larger ($291k/yr). The run
-took 17 model calls, about ten minutes and $0.91 of API credit.
+took 17 model calls, about ten minutes and $0.91 of API credit. On a harder scenario with sub-second swings added,
+the agent redesigned from scratch: a supercapacitor-only system at $53k per year against $301k for the best
+classical design.
 
 **Impact**
 FERC has ordered reliability standards for large computational loads by the end of 2026, and NERC has issued

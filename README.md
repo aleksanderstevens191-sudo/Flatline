@@ -97,7 +97,10 @@ Wonder. Three ideas carry it, and none is in the classical family the grid searc
 
 Limits, stated plainly: it hard-codes an 11 MW pre-ramp level taken from the workload facts it was given, and
 on the `nlr+fast` scenario (synthetic sub-second swings it never saw) the same controller misses the ramp limit
-(2.6%/s vs 2%/s). Re-running the agent on that scenario is how it is meant to be used.
+(2.6%/s vs 2%/s). Re-running the agent on that scenario is how it is meant to be used, and it works:
+[the `nlr+fast` run](https://aleksanderstevens191-sudo.github.io/Flatline/runs/20261103-195550-nlr_fast.html)
+produced a different design, supercapacitor only with no battery, that passes at $53k/yr against $301k/yr for the
+best classical design and $1.44M/yr for the power floor ($0.80 of API credit).
 
 ## What is measured and what is assumed
 
