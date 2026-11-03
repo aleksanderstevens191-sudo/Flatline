@@ -65,7 +65,7 @@ function frameCamera() {
 }
 frameCamera();
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(30, -2.5, -14);
+controls.target.set(28, -6, -13);
 controls.enableDamping = true;
 controls.enablePan = false;
 controls.minDistance = 14;
@@ -142,12 +142,15 @@ function rackTextures() {
     p.fillStyle = '#0a1622'; p.fillRect(6, y, 116, 13);
     p.fillStyle = '#27435c'; p.fillRect(6, y, 116, 1);
     for (let x = 12; x < 108; x += 10) {
-      if ((x * 7 + y * 13) % 3) continue;
+      if ((x * 7 + y * 13) % 3 === 0) continue;
       p.fillStyle = '#7fc4ff'; p.fillRect(x, y + 4, 5, 3);
       g.fillStyle = '#cfeeff'; g.fillRect(x, y + 4, 5, 3);
     }
     g.fillStyle = '#8fd8ff'; g.fillRect(112, y + 3, 8, 2);
   }
+  // glowing door edges so each rack reads as a lit cabinet from a distance
+  g.fillStyle = '#5fb0ff'; g.fillRect(0, 0, 4, 256); g.fillRect(124, 0, 4, 256);
+  g.fillRect(0, 0, 128, 3); g.fillRect(0, 253, 128, 3);
   const map = new THREE.CanvasTexture(panel);
   map.colorSpace = THREE.SRGBColorSpace;
   return { map, emissiveMap: new THREE.CanvasTexture(glow) };
@@ -343,7 +346,7 @@ function updateHUD() {
   const ramp = Math.abs(p - sample(arr, t - 1)) / D.nameplate_mw * 100;
   $('mw').textContent = fmt(p);
   $('ramp').textContent = fmt(ramp);
-  $('ramp').parentElement.classList.toggle('over', ramp > D.ramp_limit_pct);
+  $('ramp').closest('.read').classList.toggle('over', ramp > D.ramp_limit_pct);
   $('clock').textContent = clock(t);
   scrub.value = t.toFixed(1);
 }
@@ -359,7 +362,7 @@ function frame() {
   const arr = series();
   // racks: the GPUs draw the same power in both modes, plus the burner in Flatline mode
   const gpu = sample(D.gpu, t) + (mode === 'flat' ? sample(D.burner, t) : 0);
-  rackMat.emissiveIntensity = 0.06 + 1.05 * Math.max(0, gpu / D.gpu_max_mw);
+  rackMat.emissiveIntensity = 0.35 + 2.4 * Math.max(0, gpu / D.gpu_max_mw);
   const st = mode === 'flat' ? Math.abs(sample(D.storage, t)) / D.storage_max_mw : 0;
   storeMat.emissiveIntensity = 0.04 + 1.3 * Math.min(1, st);
   // waveform: newest sample at the hall, history flowing out along the line
