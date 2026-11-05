@@ -1,17 +1,24 @@
 [project]
 name = "flatline"
-version = "0.1.0"
-description = "An agent that writes grid-compliant power-smoothing controllers for AI training clusters, on Meta's Muse models"
+version = "1.0.0.dev0"
+description = "Open-source power smoothing for AI training runs: measured traces, a filler-work smoother, and battery sizing"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-dependencies = ["numpy>=1.26", "scipy>=1.11", "matplotlib>=3.8", "openai>=1.40"]
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.1",
+    "pyarrow>=15",        # parquet for traces
+    "matplotlib>=3.8",
+    "nvidia-ml-py>=12.535",  # imports as `pynvml`
+]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
-
-[project.scripts]
-flatline = "flatline.cli:main"
+# torch is heavy and comes preinstalled on GPU images, so it is opt-in.
+train = ["torch>=2.3", "tiktoken", "transformers", "datasets"]
+optim = ["cvxpy>=1.5"]
+dev = ["pytest>=8", "ruff>=0.6"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -22,3 +29,6 @@ packages = ["flatline"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
