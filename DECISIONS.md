@@ -20,3 +20,27 @@ One entry per choice: what, why, and what would make us revisit it. Newest at th
 * **Chose:** one H100 SXM, on the provider we plan to rent the 8-GPU node from. (Pending: Alek picks.)
 * **Why:** sample rates, averaging windows and power-limit permissions depend on GPU model, driver
   and whether we get a VM or a container. A test on a different setup answers the wrong question.
+
+## 2026-11-06: step boundaries come from CUDA events, not `synchronize()`
+* **Chose:** record a `torch.cuda.Event(enable_timing=True)` at each step boundary. At the start of
+  training, `synchronize()` once, read `time.monotonic_ns()`, and record an anchor event right away.
+  Each step's host time is `anchor_ns + anchor.elapsed_time(step_event) * 1e6`. Events are read
+  later (non-blocking `query()`, or at the end), never by stalling the loop.
+* **Why:** `synchronize()` every step stops the CPU from queuing the next step's kernels, which can
+  leave the GPU idle for a moment. Idle moments are power dips, so the marker would distort the very
+  signal we measure. Measuring that cost would only size the distortion; events avoid it.
+* **Not free, to be measured (run 1):** step time with events on vs off; drift between the GPU's
+  event clock and host `monotonic_ns` over a long run (re-anchor every few hundred steps with one
+  sync and compare); nanoGPT's own `loss.item()` at each log interval already syncs.
+* **Week 2 note:** with DDP, gradient all-reduce runs on NCCL's stream. Record the step-end event on
+  the main stream after `optimizer.step()`; DDP should make that stream wait for the all-reduce
+  (check in week 2).
+
+## 2026-11-06: the sampler runs in its own process, pinned to one core, on `monotonic_ns`
+* **Chose:** a separate process (not a thread in the training process), pinned with
+  `os.sched_setaffinity`, timestamping every reading with `time.monotonic_ns()`.
+* **Why:** a thread would share the GIL and CPU time with the training loop, adding jitter to both.
+  `monotonic_ns` never jumps (unlike `time.time_ns()` under NTP) and on Linux is one clock shared by
+  all processes, so sampler and training timestamps sit on the same axis.
+* **To be measured (run 1):** step time with the sampler on vs off; whether NVML's sample-buffer
+  timestamps are Unix-epoch microseconds, and their offset from `monotonic_ns`.
