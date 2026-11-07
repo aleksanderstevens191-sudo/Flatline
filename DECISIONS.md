@@ -44,3 +44,11 @@ One entry per choice: what, why, and what would make us revisit it. Newest at th
   all processes, so sampler and training timestamps sit on the same axis.
 * **To be measured (run 1):** step time with the sampler on vs off; whether NVML's sample-buffer
   timestamps are Unix-epoch microseconds, and their offset from `monotonic_ns`.
+
+## 2026-11-07: Claude wrote the first sampler, to Alek's design
+* **Chose:** at Alek's request, Claude wrote `flatline/sampler.py` and `flatline/steps.py` from the
+  design in the two 2026-11-06 entries. Alek reviews them and should be able to explain every line
+  before run 1.
+* **Why:** it saves a weekday evening, and the design decisions (sources, clocks, events, process
+  isolation) were Alek's.
+* **Unchanged:** the plan that Alek writes the spectral analysis, the smoother and the battery sizing.

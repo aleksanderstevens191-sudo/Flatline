@@ -12,7 +12,7 @@ smallest battery that keeps grid-side power within the spec. Every trace is publ
 
 | Piece | Where | Status |
 |---|---|---|
-| Power sampler aligned to training steps | `flatline/sampler.py` | not started |
+| Power sampler aligned to training steps | `flatline/sampler.py`, `flatline/steps.py` | first version, not yet run on a GPU |
 | Spectral analysis and spec scoring | `flatline/spectrum.py` | not started |
 | Filler-work smoother | `flatline/smoother.py` | not started |
 | Battery sizing | `flatline/battery.py` | not started |

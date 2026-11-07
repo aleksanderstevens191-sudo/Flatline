@@ -33,9 +33,9 @@ questions an interviewer will ask about this code.
 5. **Observer effect.** Does a polling thread in the training process slow training or distort the
    timing? Separate process, or thread? Why?
 
-### 0.2 Code you write (core)
+### 0.2 Code
 
-* `flatline/sampler.py`: three sources, same output format (one row per reading:
+* `flatline/sampler.py` (done, see DECISIONS 2026-11-07; dry run with `--sources fake`): sources, same output format (one row per reading:
   `source, host_time_ns, device_time_us or null, watts`):
   * **A. nvidia-smi:** `nvidia-smi --query-gpu=timestamp,power.draw.instant,power.draw.average
     --format=csv,nounits -lms 10` run as a subprocess, parsed line by line.
@@ -73,8 +73,8 @@ Start a timer. Stop the instance at 2 h no matter what.
 | 0–10 | Clone, install | `git clone -b v1 https://github.com/aleksanderstevens191-sudo/Flatline && cd Flatline && pip install -e ".[dev]" tiktoken` |
 | 10–15 | Record the host | `bash scripts/gpu_env.sh` |
 | 15–20 | Power limit check | `bash scripts/gpu_env.sh --try-set-limit 500` (restores the old limit after). Note: allowed or "Insufficient permissions". |
-| 20–30 | Idle sampling | All three sources at once for 2 min with the GPU idle. |
-| 30–55 | Square waves | Run `square_load.py` at each period for 60 s with all three sources running. |
+| 20–30 | Idle sampling | `python -m flatline.sampler --out traces/idle --duration 120 --cpus 2,3,4,5` (GPU idle) |
+| 30–55 | Square waves | Sampler in one terminal (`--out traces/square --cpus 2,3,4,5`), `square_load.py` at each period for 60 s in another. |
 | 55–80 | nanoGPT | See below. |
 | 80–90 | Save and stop | `tar czf` the `traces/` folder, copy it off (`scp` or upload), **stop the instance**, check it shows as stopped. |
 
