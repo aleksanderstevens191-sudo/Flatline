@@ -52,3 +52,11 @@ One entry per choice: what, why, and what would make us revisit it. Newest at th
 * **Why:** it saves a weekday evening, and the design decisions (sources, clocks, events, process
   isolation) were Alek's.
 * **Unchanged:** the plan that Alek writes the spectral analysis, the smoother and the battery sizing.
+
+## 2026-11-09: Claude wrote the square-wave load and the nanoGPT patch
+* **Chose:** at Alek's request, Claude wrote `scripts/square_load.py` and `scripts/patch_nanogpt.py`.
+  The square-wave design (periods, known edges, the 25 ms null) is from Alek's answers on 2026-11-06.
+* **How edges are timed:** a CUDA event before the first and after the last matmul of each on-phase,
+  mapped onto `monotonic_ns` from one anchor per block, the same method as `steps.py`. Calibration of
+  one matmul only sets how many to queue; the recorded edges are what the GPU actually did.
+* **Unchanged:** Alek writes the analysis and the other core pieces.

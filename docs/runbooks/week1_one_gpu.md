@@ -35,20 +35,15 @@ questions an interviewer will ask about this code.
 
 ### 0.2 Code
 
-* `flatline/sampler.py` (done, see DECISIONS 2026-11-07; dry run with `--sources fake`): sources, same output format (one row per reading:
-  `source, host_time_ns, device_time_us or null, watts`):
-  * **A. nvidia-smi:** `nvidia-smi --query-gpu=timestamp,power.draw.instant,power.draw.average
-    --format=csv,nounits -lms 10` run as a subprocess, parsed line by line.
-    Check field names first with `nvidia-smi --help-query-gpu`; older drivers only have `power.draw`.
-  * **B. NVML polling:** `nvmlDeviceGetPowerUsage` (milliwatts) in a loop, plus
-    `nvmlDeviceGetFieldValues` with `NVML_FI_DEV_POWER_INSTANT` and `NVML_FI_DEV_POWER_AVERAGE`
-    if the driver supports them.
-  * **C. NVML sample buffer:** `nvmlDeviceGetSamples(h, NVML_TOTAL_POWER_SAMPLES, last_ts)`
-    called every ~100 ms, keeping `last_ts` so you don't re-read samples.
-* `scripts/square_load.py`: a matmul load that runs for `on` ms and sleeps for `off` ms, logging
-  each edge with `torch.cuda.synchronize()` and a timestamp. Periods to test: 20, 50, 100, 200, 1000 ms.
-* A tiny analysis notebook or script: for each source, the histogram of intervals between
-  **distinct** values, and the square-wave trace overlaid with the known on/off edges.
+All written (see DECISIONS.md 2026-11-07 and 2026-11-09). Read each file before the rental.
+* `flatline/sampler.py`: nvidia-smi, NVML polling, NVML field values and the NVML sample buffer,
+  each in its own pinned process, on `monotonic_ns`. `--sources fake` runs without a GPU.
+* `flatline/steps.py`: step markers from CUDA events, mapped onto `monotonic_ns`.
+* `scripts/square_load.py`: square-wave matmul load at 20, 25, 50, 100, 200, 1000 ms periods,
+  with on/off edges timed by CUDA events (`edges.parquet`).
+* `scripts/patch_nanogpt.py`: adds the step markers to nanoGPT's `train.py`.
+* Still to write, after the run: the analysis (update-interval histograms per source, and the
+  square-wave trace overlaid on the edges).
 
 ### 0.3 Dry run on the laptop
 
@@ -74,20 +69,30 @@ Start a timer. Stop the instance at 2 h no matter what.
 | 10–15 | Record the host | `bash scripts/gpu_env.sh` |
 | 15–20 | Power limit check | `bash scripts/gpu_env.sh --try-set-limit 500` (restores the old limit after). Note: allowed or "Insufficient permissions". |
 | 20–30 | Idle sampling | `python -m flatline.sampler --out traces/idle --duration 120 --cpus 2,3,4,5` (GPU idle) |
-| 30–55 | Square waves | Sampler in one terminal (`--out traces/square --cpus 2,3,4,5`), `square_load.py` at each period for 60 s in another. |
+| 30–55 | Square waves | Terminal 1: `python -m flatline.sampler --out traces/square --cpus 2,3,4,5`. Terminal 2: `python scripts/square_load.py --out traces/square` (about 7 min). Ctrl-C the sampler when it finishes. |
 | 55–80 | nanoGPT | See below. |
 | 80–90 | Save and stop | `tar czf` the `traces/` folder, copy it off (`scp` or upload), **stop the instance**, check it shows as stopped. |
 
 ### nanoGPT
 
 ```bash
-git clone https://github.com/karpathy/nanoGPT && cd nanoGPT
-pip install tiktoken
-python data/shakespeare_char/prepare.py
-# Add your step marker in train.py where each iteration ends (after the optimizer step), with a
-# cuda synchronize first. Then run ~2000 iterations with your sampler running in another process:
-python train.py config/train_shakespeare_char.py --max_iters=2000 --compile=False
+# from Flatline/
+git clone https://github.com/karpathy/nanoGPT ../nanoGPT
+python scripts/patch_nanogpt.py ../nanoGPT/train.py
+(cd ../nanoGPT && python data/shakespeare_char/prepare.py)
+
+# terminal 1, from Flatline/
+python -m flatline.sampler --out traces/ng --cpus 2,3,4,5
+
+# terminal 2
+cd ../nanoGPT
+python train.py config/train_shakespeare_char.py --max_iters=2000 --compile=False \
+    --log_interval=500 --flatline_steps=../Flatline/traces/ng/steps.parquet
 ```
+
+`--log_interval=500` because each log line calls `loss.item()`, which syncs. The config still
+evaluates every 250 steps (200 eval batches); those pauses are real phases, so keep them and mark
+them in the plot. Check `nproc` first: `--cpus 2,3,4,5` needs at least 6 cores.
 
 `--compile=False` keeps the first minute from being a long compile with odd power. Run once with
 compile on later if time allows, and note both in RUNS.md.
