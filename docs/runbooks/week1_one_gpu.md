@@ -36,9 +36,9 @@ questions an interviewer will ask about this code.
 ### 0.2 Code
 
 All written (see DECISIONS.md 2026-11-07 and 2026-11-09). Read each file before the rental.
-* `flatline/sampler.py`: nvidia-smi, NVML polling, NVML field values and the NVML sample buffer,
+* `baseload/sampler.py`: nvidia-smi, NVML polling, NVML field values and the NVML sample buffer,
   each in its own pinned process, on `monotonic_ns`. `--sources fake` runs without a GPU.
-* `flatline/steps.py`: step markers from CUDA events, mapped onto `monotonic_ns`.
+* `baseload/steps.py`: step markers from CUDA events, mapped onto `monotonic_ns`.
 * `scripts/square_load.py`: square-wave matmul load at 20, 25, 50, 100, 200, 1000 ms periods,
   with on/off edges timed by CUDA events (`edges.parquet`).
 * `scripts/patch_nanogpt.py`: adds the step markers to nanoGPT's `train.py`.
@@ -48,7 +48,7 @@ All written (see DECISIONS.md 2026-11-07 and 2026-11-09). Read each file before 
 ### 0.3 Dry run on the laptop
 
 No GPU needed for the plumbing: make the sampler fail gracefully without NVML, feed the analysis a
-fake trace, and check the output files and plots. Push to `v1`. On the box you only `git pull`.
+fake trace, and check the output files and plots. Push to `main`. On the box you only `git pull`.
 
 ### 0.4 Pick the provider (I'll help compare)
 
@@ -65,29 +65,29 @@ Start a timer. Stop the instance at 2 h no matter what.
 
 | Min | Step | Command |
 |---|---|---|
-| 0–10 | Clone, install | `git clone -b v1 https://github.com/aleksanderstevens191-sudo/Flatline && cd Flatline && pip install -e ".[dev]" tiktoken` |
+| 0–10 | Clone, install | `git clone https://github.com/aleksanderstevens191-sudo/Baseload && cd Baseload && pip install -e ".[dev]" tiktoken` |
 | 10–15 | Record the host | `bash scripts/gpu_env.sh` |
 | 15–20 | Power limit check | `bash scripts/gpu_env.sh --try-set-limit 500` (restores the old limit after). Note: allowed or "Insufficient permissions". |
-| 20–30 | Idle sampling | `python -m flatline.sampler --out traces/idle --duration 120 --cpus 2,3,4,5` (GPU idle) |
-| 30–55 | Square waves | Terminal 1: `python -m flatline.sampler --out traces/square --cpus 2,3,4,5`. Terminal 2: `python scripts/square_load.py --out traces/square` (about 7 min). Ctrl-C the sampler when it finishes. |
+| 20–30 | Idle sampling | `python -m baseload.sampler --out traces/idle --duration 120 --cpus 2,3,4,5` (GPU idle) |
+| 30–55 | Square waves | Terminal 1: `python -m baseload.sampler --out traces/square --cpus 2,3,4,5`. Terminal 2: `python scripts/square_load.py --out traces/square` (about 7 min). Ctrl-C the sampler when it finishes. |
 | 55–80 | nanoGPT | See below. |
 | 80–90 | Save and stop | `tar czf` the `traces/` folder, copy it off (`scp` or upload), **stop the instance**, check it shows as stopped. |
 
 ### nanoGPT
 
 ```bash
-# from Flatline/
+# from Baseload/
 git clone https://github.com/karpathy/nanoGPT ../nanoGPT
 python scripts/patch_nanogpt.py ../nanoGPT/train.py
 (cd ../nanoGPT && python data/shakespeare_char/prepare.py)
 
-# terminal 1, from Flatline/
-python -m flatline.sampler --out traces/ng --cpus 2,3,4,5
+# terminal 1, from Baseload/
+python -m baseload.sampler --out traces/ng --cpus 2,3,4,5
 
 # terminal 2
 cd ../nanoGPT
 python train.py config/train_shakespeare_char.py --max_iters=2000 --compile=False \
-    --log_interval=500 --flatline_steps=../Flatline/traces/ng/steps.parquet
+    --log_interval=500 --baseload_steps=../Baseload/traces/ng/steps.parquet
 ```
 
 `--log_interval=500` because each log line calls `loss.item()`, which syncs. The config still

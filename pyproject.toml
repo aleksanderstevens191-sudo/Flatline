@@ -1,5 +1,5 @@
 [project]
-name = "flatline"
+name = "baseload"
 version = "1.0.0.dev0"
 description = "Open-source power smoothing for AI training runs: measured traces, a filler-work smoother, and battery sizing"
 readme = "README.md"
@@ -25,7 +25,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["flatline"]
+packages = ["baseload"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

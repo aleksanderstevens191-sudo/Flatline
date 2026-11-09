@@ -4,12 +4,12 @@ For each period, the GPU alternates between back-to-back matmuls (on) and nothin
 `--seconds`, then rests for `--gap` seconds so blocks are easy to tell apart. Run the sampler in
 another terminal at the same time:
 
-    python -m flatline.sampler --out traces/square --cpus 2,3,4,5          # terminal 1
+    python -m baseload.sampler --out traces/square --cpus 2,3,4,5          # terminal 1
     python scripts/square_load.py --out traces/square                       # terminal 2
 
 Edges are timed by the GPU, not the CPU: a CUDA event is recorded just before the first matmul of
 each on-phase and just after the last one. Each block starts with one synchronize() and an anchor
-(monotonic_ns + event), and every edge is mapped onto monotonic_ns with flatline.steps.event_to_host_ns,
+(monotonic_ns + event), and every edge is mapped onto monotonic_ns with baseload.steps.event_to_host_ns,
 so edges and sampler readings share one time axis. Output: <out>/edges.parquet and <out>/square.json.
 
 How long "on" lasts: one matmul is timed first (calibration), then each on-phase enqueues
@@ -29,7 +29,7 @@ import sys
 import time
 from pathlib import Path
 
-from flatline.steps import event_to_host_ns  # needs `pip install -e .` first
+from baseload.steps import event_to_host_ns  # needs `pip install -e .` first
 
 DEFAULT_PERIODS_MS = (20, 25, 50, 100, 200, 1000)
 

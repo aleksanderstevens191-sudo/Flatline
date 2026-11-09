@@ -4,8 +4,8 @@ import json
 
 import numpy as np
 
-from flatline.sampler import ChunkWriter, load_trace, main, parse_smi_line
-from flatline.steps import event_to_host_ns
+from baseload.sampler import ChunkWriter, load_trace, main, parse_smi_line
+from baseload.steps import event_to_host_ns
 
 
 def test_parse_smi_line_instant_and_average():

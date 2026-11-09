@@ -30,14 +30,14 @@ def test_patch_inserts_in_order_and_compiles():
     out = patch_nanogpt.patch(MINI_TRAIN)
     compile(out, "train.py", "exec")
     lines = out.splitlines()
-    i_setting = next(i for i, x in enumerate(lines) if x.startswith("flatline_steps = ''"))
+    i_setting = next(i for i, x in enumerate(lines) if x.startswith("baseload_steps = ''"))
     i_exec = next(i for i, x in enumerate(lines) if x.startswith("exec("))
     i_marker = next(i for i, x in enumerate(lines) if x.startswith("marker = None"))
     i_loop = lines.index("while True:")
     i_zero = lines.index("    optimizer.zero_grad(set_to_none=True)")
-    i_close = lines.index("    marker.close() # flatline")
+    i_close = lines.index("    marker.close() # baseload")
     assert i_setting < i_exec < i_marker < i_loop < i_zero < i_close
-    assert lines[i_zero + 2] == "        marker.mark(iter_num) # flatline"
+    assert lines[i_zero + 2] == "        marker.mark(iter_num) # baseload"
 
 
 def test_patch_is_idempotent():

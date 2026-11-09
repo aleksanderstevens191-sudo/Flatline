@@ -60,3 +60,12 @@ One entry per choice: what, why, and what would make us revisit it. Newest at th
   mapped onto `monotonic_ns` from one anchor per block, the same method as `steps.py`. Calibration of
   one matmul only sets how many to queue; the recorded edges are what the GPU actually did.
 * **Unchanged:** Alek writes the analysis and the other core pieces.
+
+## 2026-11-09: renamed to Baseload, in its own repo
+* **Chose:** the 8-week build is now **Baseload**, in its own public repo. Its history is the old
+  `v1` branch of Flatline, which becomes `main` here. The Python package is `baseload`, so paths
+  like `flatline/sampler.py` in the entries above are now `baseload/sampler.py`. This replaces the
+  2026-11-05 plan to merge `v1` into Flatline's `main` after judging.
+* **Why:** Alek already has a public repo called Flatline (the hackathon entry), and two projects
+  with one name would confuse anyone reading either. "Baseload" is the grid term for steady,
+  constant demand, which is what this project makes a training run look like.

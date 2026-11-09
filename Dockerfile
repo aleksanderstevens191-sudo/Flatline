@@ -4,9 +4,9 @@
 FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
 
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
-WORKDIR /work/flatline
+WORKDIR /work/baseload
 COPY pyproject.toml README.md ./
-COPY flatline ./flatline
+COPY baseload ./baseload
 RUN pip install --no-cache-dir -e ".[dev]" tiktoken
 COPY . .
 CMD ["bash"]

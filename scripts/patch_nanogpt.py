@@ -1,11 +1,11 @@
-"""Add Flatline step markers to nanoGPT's train.py, in place. Safe to run twice.
+"""Add Baseload step markers to nanoGPT's train.py, in place. Safe to run twice.
 
     python scripts/patch_nanogpt.py ../nanoGPT/train.py
-    cd ../nanoGPT && python train.py config/train_shakespeare_char.py --flatline_steps=../Flatline/traces/ng/steps.parquet
+    cd ../nanoGPT && python train.py config/train_shakespeare_char.py --baseload_steps=../Baseload/traces/ng/steps.parquet
 
 Four insertions, each next to a line of train.py that the patch looks for (it stops with an error
 if nanoGPT has changed and a line is missing):
-  1. a `flatline_steps` setting, before the configurator, so it can be set from the command line
+  1. a `baseload_steps` setting, before the configurator, so it can be set from the command line
   2. a StepMarker created just before the training loop (anchored once, before step 0)
   3. marker.mark(iter_num) right after the optimizer step and zero_grad
   4. marker.close() after the loop, which writes steps.parquet (one file per rank under DDP)
@@ -16,17 +16,17 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-TAG = "# flatline"
+TAG = "# baseload"
 
 INSERTS = [
     # (line to find, text to put before it, or after it)
     ("exec(open('configurator.py').read())", "before",
-     f"flatline_steps = '' {TAG}: path for step markers, empty = off\n"),
+     f"baseload_steps = '' {TAG}: path for step markers, empty = off\n"),
     ("while True:", "before",
      (f"marker = None {TAG}\n"
-     f"if flatline_steps: {TAG}\n"
-     f"    from flatline.steps import StepMarker {TAG}\n"
-     f"    _path = flatline_steps if not ddp else flatline_steps.replace('.parquet', f'_rank{{ddp_rank}}.parquet') {TAG}\n"
+     f"if baseload_steps: {TAG}\n"
+     f"    from baseload.steps import StepMarker {TAG}\n"
+     f"    _path = baseload_steps if not ddp else baseload_steps.replace('.parquet', f'_rank{{ddp_rank}}.parquet') {TAG}\n"
      f"    marker = StepMarker(_path) {TAG}\n")),
     ("    optimizer.zero_grad(set_to_none=True)", "after",
      (f"    if marker: {TAG}\n"
@@ -61,7 +61,7 @@ def main(argv: list[str]) -> int:
     before = path.read_text()
     after = patch(before)
     if after == before:
-        print(f"{path} already has Flatline step markers")
+        print(f"{path} already has Baseload step markers")
     else:
         path.write_text(after)
         print(f"patched {path}")

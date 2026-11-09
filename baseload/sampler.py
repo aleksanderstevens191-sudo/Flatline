@@ -2,8 +2,8 @@
 
 Run it next to a workload, in a separate process from training (see DECISIONS.md, 2026-11-06):
 
-    python -m flatline.sampler --out traces/run1 --duration 120 --cpus 2,3,4,5
-    python -m flatline.sampler --out traces/dry --sources fake --duration 3   # no GPU needed
+    python -m baseload.sampler --out traces/run1 --duration 120 --cpus 2,3,4,5
+    python -m baseload.sampler --out traces/dry --sources fake --duration 3   # no GPU needed
 
 Sources (pick with --sources, comma separated):
 

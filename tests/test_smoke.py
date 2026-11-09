@@ -1,5 +1,5 @@
-import flatline
+import baseload
 
 
 def test_imports():
-    assert flatline.__version__
+    assert baseload.__version__
